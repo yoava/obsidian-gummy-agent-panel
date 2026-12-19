@@ -367,7 +367,7 @@ export class SlashCommandSuggest extends TextareaSuggest<SlashEntry> {
 
 	protected renderGroup(el: HTMLElement, group: string): void {
 		el.createSpan({ text: group === "panel" ? "Answered by the panel" : "Claude Code" });
-		if (group === "panel") el.createSpan({ cls: "ai-agent-panel-suggest-badge", text: "no tokens" });
+		if (group === "panel") el.createSpan({ cls: "ai-agent-panel-suggest-badge", text: "No tokens" });
 	}
 
 	protected renderItem(el: HTMLElement, cmd: SlashEntry): void {

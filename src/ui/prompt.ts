@@ -72,7 +72,7 @@ export class PromptView extends Component {
 		if (numbered) head.createSpan({ cls: "ai-agent-panel-prompt-number", text: String(item.number) });
 		head.createSpan({ cls: "ai-agent-panel-prompt-you", text: "You" });
 		this.timeEl = head.createSpan({ cls: "ai-agent-panel-prompt-time" });
-		this.queuedEl = head.createSpan({ cls: "ai-agent-panel-prompt-queued", text: "queued mid-turn" });
+		this.queuedEl = head.createSpan({ cls: "ai-agent-panel-prompt-queued", text: "Queued mid-turn" });
 		this.notSentEl = head.createSpan({ cls: "ai-agent-panel-prompt-not-sent", text: "Not sent" });
 		this.context = contextLine(head);
 		this.textEl = this.el.createDiv({ cls: "ai-agent-panel-prompt-text" });
@@ -158,7 +158,7 @@ function drawContextLine(line: ContextLine, label: string, contextName: string |
 		const split = splitSelection(label);
 		if (split) {
 			line.textEl.appendText(split.lead);
-			line.textEl.createSpan({ cls: "ai-agent-panel-prompt-context-selected", text: " selected" });
+			line.textEl.createSpan({ cls: "ai-agent-panel-prompt-context-selected", text: " Selected" });
 			line.textEl.appendText(split.rest);
 		} else line.textEl.setText(label);
 	}

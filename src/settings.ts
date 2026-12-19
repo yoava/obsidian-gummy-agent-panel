@@ -244,13 +244,13 @@ function drawTabsPreview(preview: HTMLElement, position: TabPosition): void {
 	}
 	const narrow = preview.createDiv({ cls: "ai-agent-panel-mini-fig" });
 	drawMiniPanel(narrow, "top");
-	narrow.createDiv({ cls: "ai-agent-panel-mini-label", text: "narrow" });
+	narrow.createDiv({ cls: "ai-agent-panel-mini-label", text: "Narrow" });
 	const arrow = preview.createDiv({ cls: "ai-agent-panel-mini-arrow" });
 	setIcon(arrow.createSpan({ cls: "ai-agent-panel-mini-arrow-icon" }), "arrow-right");
-	arrow.appendText("wider");
+	arrow.appendText("Wider");
 	const wide = preview.createDiv({ cls: "ai-agent-panel-mini-fig" });
 	drawMiniPanel(wide, "side");
-	wide.createDiv({ cls: "ai-agent-panel-mini-label", text: "wide" });
+	wide.createDiv({ cls: "ai-agent-panel-mini-label", text: "Wide" });
 }
 
 /** A miniature panel: a prompt, reply lines and the composer, with the tab strip above or the column beside. */
@@ -1584,7 +1584,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 			const input = text.inputEl;
 			input.addClass("ai-agent-panel-custom-field");
 			input.setAttr("aria-labelledby", nameId);
-			text.setPlaceholder("Hex, rgb(), hsl() or name").setValue(settings.promptCustomColor);
+			text.setPlaceholder("Hex, color function or name").setValue(settings.promptCustomColor);
 			const show = (typed: string): void => {
 				const message = customColorMessage(typed, settings.promptCustomColor, supportsColor);
 				errorEl.empty();
@@ -2502,7 +2502,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 					});
 					title.createSpan({ cls: "ai-agent-panel-settings-profile-label", text: "Profile" });
 					const name = title.createSpan({ cls: "ai-agent-panel-settings-profile-name" });
-					const tag = title.createSpan({ cls: "ai-agent-panel-settings-profile-tag", text: "default" });
+					const tag = title.createSpan({ cls: "ai-agent-panel-settings-profile-tag", text: "Default" });
 					const alert = this.drawAlert(title, "Claude Code was not found");
 					const draw = (): void => {
 						name.setText(profileLabel(profile));

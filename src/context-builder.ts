@@ -54,8 +54,9 @@ export class ContextBuilder extends Component {
 		this.registerEvent(this.app.vault.on("rename", () => this.onChanged()));
 		// No workspace event reports a folder selected in the file explorer, so
 		// its DOM is read: folder rows carry `data-path` (DES-003 Data and security).
-		this.registerDomEvent(document, "click", (evt) => {
-			const target = evt.target instanceof HTMLElement ? evt.target : null;
+		// The explorer lives in the main window, whichever window has focus now.
+		this.registerDomEvent(this.app.workspace.containerEl.doc, "click", (evt) => {
+			const target = (evt.target as Node | null)?.instanceOf(HTMLElement) ? (evt.target as HTMLElement) : null;
 			const path = target?.closest(".nav-folder-title[data-path]")?.getAttribute("data-path");
 			if (!path) return;
 			const folder = this.app.vault.getAbstractFileByPath(path);

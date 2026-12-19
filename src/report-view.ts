@@ -209,7 +209,7 @@ export class ReportCard extends Component {
 		const line = titles.createDiv({ cls: "ai-agent-panel-report-title-line" });
 		line.createSpan({ cls: "ai-agent-panel-report-title", text: report?.title ?? header.title, attr: { id: this.titleId } });
 		if (header.note) line.createSpan({ cls: "ai-agent-panel-report-state", text: header.note });
-		if (header.badge) line.createSpan({ cls: "ai-agent-panel-report-badge", text: "no tokens" });
+		if (header.badge) line.createSpan({ cls: "ai-agent-panel-report-badge", text: "No tokens" });
 		const lead = report?.cardLead ?? report?.lead;
 		if (lead) titles.createDiv({ cls: "ai-agent-panel-report-lead", text: lead });
 		if (header.refresh) this.iconButton(head, ["rotate-cw"], "Refresh", "rerun", () => this.callbacks.onRefresh());
@@ -284,7 +284,7 @@ export class ReportCard extends Component {
 		const text = row.createSpan({ cls: "ai-agent-panel-report-cache-text" });
 		const cached = row.createSpan({ cls: "ai-agent-panel-report-cache-tokens" });
 		const time = row.createSpan({ cls: "ai-agent-panel-report-cache-time" });
-		const left = row.createSpan({ cls: "ai-agent-panel-report-cache-left", text: "left" });
+		const left = row.createSpan({ cls: "ai-agent-panel-report-cache-left", text: "Left" });
 		this.cacheParts = { row, icon, text, cached, time, left, button: null };
 	}
 
@@ -672,7 +672,7 @@ function drawRow(list: HTMLElement, kind: ReportSection["list"], row: ReportRow)
 			pill(line, first, "event");
 			// The matcher is named for assistive tech; sighted readers see it beside the event.
 			const matcher = line.createSpan({ cls: "ai-agent-panel-report-code" });
-			matcher.createSpan({ cls: "ai-agent-panel-visually-hidden", text: "matcher " });
+			matcher.createSpan({ cls: "ai-agent-panel-visually-hidden", text: "Matcher " });
 			matcher.appendText(second);
 			line.createSpan({ cls: "ai-agent-panel-report-meta", text: fourth });
 			el.createDiv({ cls: "ai-agent-panel-report-code ai-agent-panel-report-command-line", text: third });
@@ -685,7 +685,7 @@ function drawRow(list: HTMLElement, kind: ReportSection["list"], row: ReportRow)
 			el.createSpan({ cls: "ai-agent-panel-report-meta ai-agent-panel-report-source", text: second });
 			if (third) {
 				const tokens = el.createSpan({ cls: "ai-agent-panel-report-tokens", text: third });
-				tokens.createSpan({ cls: "ai-agent-panel-visually-hidden", text: " tokens" });
+				tokens.createSpan({ cls: "ai-agent-panel-visually-hidden", text: " Tokens" });
 			} else el.createSpan({ cls: "ai-agent-panel-report-tokens" });
 			pill(el, fourth, row.status === "ok" ? "ok" : "off");
 			break;

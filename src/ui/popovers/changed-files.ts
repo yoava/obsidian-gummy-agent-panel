@@ -118,7 +118,7 @@ export class ChangedFilesPopover extends Component implements PopoverContent {
 		el.empty();
 		const name = el.createSpan({ cls: "ai-agent-panel-changed-file-name" });
 		name.createSpan({ cls: "ai-agent-panel-changed-file-path", text: file.path });
-		if (file.created) name.createSpan({ cls: "ai-agent-panel-changed-file-new", text: "new" });
+		if (file.created) name.createSpan({ cls: "ai-agent-panel-changed-file-new", text: "New" });
 		const stat = el.createSpan({ cls: "ai-agent-panel-changed-file-stat" });
 		if (file.added) stat.createSpan({ cls: "ai-agent-panel-stat-added", text: `+${file.added}` });
 		if (file.removed) stat.createSpan({ cls: "ai-agent-panel-stat-removed", text: `\u2212${file.removed}` });

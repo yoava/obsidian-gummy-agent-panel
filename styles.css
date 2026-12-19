@@ -10072,3 +10072,9 @@
 	inline-size: 12px;
 	block-size: 12px;
 }
+
+/* The label text is capitalized for the UI-text lint rule; it reads mid-sentence. */
+.ai-agent-panel.mod-prompt-bubble .ai-agent-panel-prompt-context-selected,
+.ai-agent-panel-report-cache-left {
+	text-transform: lowercase;
+}

@@ -81,7 +81,7 @@ export function renderFileDiff(
 		const stat = head.createSpan({ cls: "ai-agent-panel-diff-stat" });
 		writeDiffStat(stat, diff.added, diff.removed);
 		if (diff.unchanged)
-			stat.createSpan({ cls: "ai-agent-panel-diff-none", text: "no change" });
+			stat.createSpan({ cls: "ai-agent-panel-diff-none", text: "No change" });
 		if (opts.badge) head.createSpan({ cls: "ai-agent-panel-diff-badge", text: opts.badge });
 	}
 
@@ -181,7 +181,7 @@ function addDiffTabs(
 			const side = preview.createDiv({ cls: `ai-agent-panel-diff-pane ${cls}` });
 			side.createDiv({ cls: "ai-agent-panel-diff-pane-label", text: label });
 			const paneBody = side.createDiv({ cls: "ai-agent-panel-diff-pane-body" });
-			if (markdown.trim() === "") paneBody.createDiv({ cls: "ai-agent-panel-diff-note", text: "(nothing)" });
+			if (markdown.trim() === "") paneBody.createDiv({ cls: "ai-agent-panel-diff-note", text: "(Nothing)" });
 			else void renderMarkdown(markdown, paneBody).catch(() => paneBody.setText(markdown));
 		};
 		pane("Before", before, "is-before");
@@ -330,7 +330,7 @@ export class RestoreConfirmModal extends Modal {
 		for (const file of this.files) {
 			const row = contentEl.createDiv({ cls: "ai-agent-panel-changes-file ai-agent-panel-restore-file" });
 			row.createSpan({ cls: "ai-agent-panel-changes-path", text: file.path });
-			if (file.outside) row.createSpan({ cls: "ai-agent-panel-changes-tag is-warning", text: "outside this vault" });
+			if (file.outside) row.createSpan({ cls: "ai-agent-panel-changes-tag is-warning", text: "Outside this vault" });
 		}
 		contentEl.createDiv({
 			cls: "ai-agent-panel-changes-empty",
@@ -414,7 +414,7 @@ export class SessionChangesModal extends Modal {
 				});
 			}
 			if (change.created)
-				head.createSpan({ cls: "ai-agent-panel-changes-tag", text: "new" });
+				head.createSpan({ cls: "ai-agent-panel-changes-tag", text: "New" });
 			const stat = head.createSpan({ cls: "ai-agent-panel-diff-stat" });
 			writeDiffStat(stat, change.added, change.removed);
 

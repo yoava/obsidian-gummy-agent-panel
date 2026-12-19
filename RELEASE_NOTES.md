@@ -4,6 +4,11 @@
 
 ### For contributors
 
+- **Directory lint rules.** `src/` is clean under eslint-plugin-obsidianmd
+  0.6.0 as well as 0.4.2: UI labels in sentence case, `activeDocument` and
+  `.instanceOf()` for popout windows. The custom-color placeholder now reads
+  "Hex, color function or name", because the two plugin versions disagree on
+  the case of `rgb()`.
 - **Agent boundary.** The session drives its CLI only through the
   `AgentClient` interface (ADR-020): the session, the clear, the view and
   the stream read readiness and turn ends from the client's typed signals,

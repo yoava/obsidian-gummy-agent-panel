@@ -205,7 +205,7 @@ export class Messages extends Component implements RailMessages {
 		this.registerDomEvent(this.el, "scroll", () => this.onScroll(), { passive: true });
 		this.registerDomEvent(this.el, "wheel", (evt) => this.noteInput({ kind: "wheel", deltaY: evt.deltaY }), { passive: true });
 		this.registerDomEvent(this.el, "keydown", (evt) => {
-			const target = evt.target instanceof Element ? evt.target : null;
+			const target = (evt.target as Node | null)?.instanceOf(Element) ? (evt.target as Element) : null;
 			const inField = !!target?.closest("input, textarea, select, [contenteditable='true']");
 			this.noteInput({ kind: "key", key: evt.key, inField });
 		});

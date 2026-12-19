@@ -256,10 +256,10 @@ export class ResetModal extends Modal {
 		drawIcon(store.createSpan({ attr: { "aria-hidden": "true" } }), [change.store === "synced" ? "cloud" : "cloud-off"]);
 		store.createSpan({ cls: "ai-agent-panel-visually-hidden", text: change.store === "synced" ? "synced" : "on this device" });
 		name.createSpan({ cls: "ai-agent-panel-reset-label", text: change.name });
-		if (change.turnsOn) name.createSpan({ cls: "ai-agent-panel-reset-pill", text: "turns on" });
+		if (change.turnsOn) name.createSpan({ cls: "ai-agent-panel-reset-pill", text: "Turns on" });
 		const values = row.createSpan({ cls: "ai-agent-panel-reset-values" });
 		values.createSpan({ cls: "ai-agent-panel-reset-old", text: change.old === "" ? "blank" : change.old });
-		values.createSpan({ cls: "ai-agent-panel-visually-hidden", text: " to " });
+		values.createSpan({ cls: "ai-agent-panel-visually-hidden", text: " To " });
 		drawIcon(values.createSpan({ cls: "ai-agent-panel-reset-arrow", attr: { "aria-hidden": "true" } }), ["arrow-right"]);
 		values.createSpan({ cls: "ai-agent-panel-reset-new", text: change.new });
 	}
