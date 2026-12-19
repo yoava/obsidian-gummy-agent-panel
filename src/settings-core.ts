@@ -538,9 +538,19 @@ export function recordedAgent(agent: AgentKind): AgentKind | undefined {
 	return agent === "claude" ? undefined : agent;
 }
 
-/** A copy of a stored JSON value that shares no object with it. */
-function storedCopy(value: unknown): unknown {
-	return typeof value === "object" && value !== null ? JSON.parse(JSON.stringify(value)) : value;
+/** The deepest nesting `storedCopy` keeps; stored settings are shallow, so more is not a real value. */
+const STORED_COPY_DEPTH = 64;
+
+/**
+ * A copy of a stored JSON value that shares no object with it. A level past
+ * `STORED_COPY_DEPTH` becomes null, so a hostile file never overflows the
+ * stack, and a value that deep is still an object that reads as an unknown agent.
+ */
+function storedCopy(value: unknown, depth = 0): unknown {
+	if (typeof value !== "object" || value === null) return value;
+	if (depth >= STORED_COPY_DEPTH) return null;
+	if (Array.isArray(value)) return value.map((item) => storedCopy(item, depth + 1));
+	return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, storedCopy(item, depth + 1)]));
 }
 
 /** A profile with every launch option left at the CLI's own default. */

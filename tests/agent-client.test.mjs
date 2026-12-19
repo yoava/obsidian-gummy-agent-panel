@@ -205,6 +205,19 @@ test("ADR-020: an unknown stored agent survives a save and load round trip, shar
 	assert.deepEqual(again.cliProfiles.map(profileAgent), UNKNOWN_AGENTS.map(() => "unknown"));
 });
 
+test("ADR-020: a deeply nested stored agent loads without throwing, is bounded, and reads as unknown", () => {
+	let deep = { toJSON: 0 };
+	for (let i = 0; i < 20_000; i++) deep = [deep];
+	const settings = withProfiles([{ id: "deep", name: "Deep", cliPath: "", useWsl: false, agent: deep }]);
+	assert.equal(settings.cliProfiles.length, 1, "the profile is kept");
+	assert.deepEqual(settings.cliProfiles.map(profileAgent), ["unknown"]);
+	let depth = 0;
+	for (let node = settings.cliProfiles[0].agent; Array.isArray(node); node = node[0]) depth++;
+	assert.ok(depth > 0 && depth <= 64, `the copy is bounded, depth ${depth}`);
+	assert.doesNotThrow(() => JSON.stringify(splitSettings(settings)));
+	assert.deepEqual(withProfiles([{ id: "p", name: "P", cliPath: "", useWsl: false, agent: { a: [{ b: 1 }] } }]).cliProfiles[0].agent, { a: [{ b: 1 }] }, "a shallow value copies whole");
+});
+
 test("ADR-020: a session of an unknown agent starts no process", () => {
 	const ended = [];
 	const session = new ClaudeSession(

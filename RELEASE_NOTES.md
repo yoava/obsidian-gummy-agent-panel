@@ -9,6 +9,9 @@
   `.instanceOf()` for popout windows. The custom-color placeholder now reads
   "Hex, color function or name", because the two plugin versions disagree on
   the case of `rgb()`.
+- **Deeply nested stored agent.** A profile whose stored `agent` nests
+  thousands of levels deep no longer stops plugin startup: the copy is
+  bounded at 64 levels and the profile reads as an unknown agent.
 - **Agent boundary.** The session drives its CLI only through the
   `AgentClient` interface (ADR-020): the session, the clear, the view and
   the stream read readiness and turn ends from the client's typed signals,
