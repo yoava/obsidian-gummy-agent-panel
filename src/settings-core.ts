@@ -1104,3 +1104,54 @@ export function profileById(
 ): CliProfile | undefined {
 	return id ? settings.cliProfiles.find((p) => p.id === id) : undefined;
 }
+
+/**
+ * The notice for a profile id that two or more profiles share, which lookup
+ * cannot tell apart; null when the id is unique or absent. Stored ids are never rewritten.
+ */
+export function ambiguousProfileNotice(settings: AgentPanelSettings, id: string | undefined): string | null {
+	if (id === undefined) return null;
+	const sharing = settings.cliProfiles.filter((p) => p.id === id);
+	if (sharing.length < 2) return null;
+	const names = sharing.map((p) => `"${profileLabel(p)}"`).join(", ");
+	return `Profiles ${names} share one id, so the panel cannot tell which to use. Remove or recreate one in Settings → Gummy Agent Panel.`;
+}
+
+/**
+ * One key per profile for its settings rows: its id, or, for a profile whose id another shares,
+ * the id and position, with "#" added until the key is no profile's id and no other key.
+ */
+export function profileRowKeys(profiles: readonly CliProfile[]): string[] {
+	const taken = new Set(profiles.map((p) => p.id));
+	return profiles.map((profile, index) => {
+		if (profiles.filter((p) => p.id === profile.id).length < 2) return profile.id;
+		let key = `${profile.id}#${index}`;
+		while (taken.has(key)) key += "#";
+		taken.add(key);
+		return key;
+	});
+}
+
+/** The row key of one profile of `profiles`. */
+export function profileRowKey(profiles: readonly CliProfile[], profile: CliProfile): string {
+	return profileRowKeys(profiles)[profiles.indexOf(profile)] ?? profile.id;
+}
+
+/** The profile a row key names; undefined when none does. */
+export function profileByRowKey(profiles: readonly CliProfile[], key: string): CliProfile | undefined {
+	return profiles[profileRowKeys(profiles).indexOf(key)];
+}
+
+/**
+ * The profiles after removing this one object (never every profile with its id), and the default id:
+ * kept while a survivor still has it, else the first survivor's.
+ */
+export function withoutProfile(
+	profiles: readonly CliProfile[],
+	removed: CliProfile,
+	defaultProfileId: string
+): { profiles: CliProfile[]; defaultProfileId: string } {
+	const left = profiles.filter((p) => p !== removed);
+	const keep = left.some((p) => p.id === defaultProfileId);
+	return { profiles: left, defaultProfileId: keep ? defaultProfileId : (left[0]?.id ?? defaultProfileId) };
+}

@@ -16,6 +16,7 @@ import {
 	THEME_CHOICES,
 	THEME_LABELS,
 	formatDurationSeconds,
+	profileByRowKey,
 	validDefaultPermissionMode,
 	type AgentPanelSettings,
 	type CliProfile,
@@ -53,7 +54,7 @@ export type RowSettings = Pick<
 
 /**
  * What a reset writes: the keys of one setting at once (`undefined` removes a key), or one field of one CLI
- * profile by its id. A paired key goes with its setting, as their sync unit pairs them (DES-005).
+ * profile by its row key (`profileRowKey`). A paired key goes with its setting, as their sync unit pairs them (DES-005).
  */
 export type ResetPatch =
 	| { kind: "keys"; set: Record<string, unknown> }
@@ -126,11 +127,11 @@ const keys = (set: Record<string, unknown>): ResetPatch => ({ kind: "keys", set 
 /** A launch toggle's value as the dropdown shows it: "" leaves it to the CLI. */
 const launchLabel = (value: string): string => (value === "on" ? "On" : value === "off" ? "Off" : "Claude Code default");
 
-/** A row of one profile, by its row id `<profile id>:<row>`; undefined for a row that is not one. */
+/** A row of one profile, by its row id `<profile row key>:<row>` (`profileRowKey`); undefined for a row that is not one. */
 function profileRow(id: string, settings: RowSettings): { profile: CliProfile; row: string } | undefined {
 	const at = id.lastIndexOf(":");
 	if (at < 0) return undefined;
-	const profile = settings.cliProfiles.find((candidate) => candidate.id === id.slice(0, at));
+	const profile = profileByRowKey(settings.cliProfiles, id.slice(0, at));
 	return profile ? { profile, row: id.slice(at + 1) } : undefined;
 }
 
@@ -297,7 +298,7 @@ export function rowReset(id: string, settings: RowSettings): RowReset | undefine
 	const field = inProfile && Object.hasOwn(PROFILE_RESETS, inProfile.row) ? PROFILE_RESETS[inProfile.row] : undefined;
 	if (!inProfile || field === undefined) return undefined;
 	const shown = profileValue(inProfile.profile, field);
-	return { ...shown, patches: [{ kind: "profile", id: inProfile.profile.id, field, value: "" }] };
+	return { ...shown, patches: [{ kind: "profile", id: id.slice(0, id.lastIndexOf(":")), field, value: "" }] };
 }
 
 /** A support link at the foot of the page: its name, address and icon (a cup for a coffee site, else a heart). */

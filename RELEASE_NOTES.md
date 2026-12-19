@@ -12,6 +12,12 @@
 - **Deeply nested stored agent.** A profile whose stored `agent` nests
   thousands of levels deep no longer stops plugin startup: the copy is
   bounded at 64 levels and the profile reads as an unknown agent.
+- **Duplicate profile ids.** When two CLI profiles share an id, picking one
+  or starting a session on it shows a notice and does nothing, instead of
+  launching the first profile with that id. Stored ids are not rewritten.
+  Remove deletes only the profile whose button you pressed, not both.
+  Profiles with an empty id count as sharing one, and the settings rows,
+  search, reset and "Fix it" link of each duplicate stay distinct.
 - **Agent boundary.** The session drives its CLI only through the
   `AgentClient` interface (ADR-020): the session, the clear, the view and
   the stream read readiness and turn ends from the client's typed signals,

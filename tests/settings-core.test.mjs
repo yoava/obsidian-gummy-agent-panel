@@ -29,7 +29,11 @@ import {
 	migrateStoredModel,
 	permissionDecision,
 	promptLayout,
+	ambiguousProfileNotice,
 	profileById,
+	profileRowKey,
+	profileByRowKey,
+	withoutProfile,
 	profileLabel,
 	profilePick,
 	reopenMode,
@@ -1657,4 +1661,44 @@ test("PRD-001.R24: a stored list with pre-release group keys is read as load rea
 	const stores = fakeStores(legacy);
 	await writeStores(load({}, legacy), stores.writers);
 	assert.deepEqual(stores.writes, ["local", "data"]);
+});
+
+test("PRD-001.R3: a profile id two profiles share is ambiguous; unique, absent and unknown ids are not", () => {
+	const settings = load({});
+	settings.cliProfiles = [newProfile("a", "One"), newProfile("dup", "Two"), newProfile("dup", "Three")];
+	const notice = ambiguousProfileNotice(settings, "dup");
+	assert.match(notice, /"Two", "Three" share one id/);
+	assert.equal(ambiguousProfileNotice(settings, "a"), null);
+	assert.equal(ambiguousProfileNotice(settings, "gone"), null);
+	assert.equal(ambiguousProfileNotice(settings, undefined), null);
+	assert.deepEqual(settings.cliProfiles.map((p) => p.id), ["a", "dup", "dup"], "stored ids are not rewritten");
+});
+
+test("PRD-001.R3: removing one of two same-id profiles drops only that one and keeps the default id", () => {
+	const [a, b, c] = [newProfile("dup", "A"), newProfile("dup", "B"), newProfile("x", "C")];
+	const both = withoutProfile([a, b], a, "dup");
+	assert.deepEqual(both.profiles, [b]);
+	assert.equal(both.defaultProfileId, "dup");
+	assert.equal(withoutProfile([a, c], c, "dup").defaultProfileId, "dup");
+	assert.equal(withoutProfile([a, c], a, "dup").defaultProfileId, "x", "no survivor has it: first survivor");
+	assert.deepEqual([a, b, c].map((p) => profileRowKey([a, b, c], p)), ["dup#0", "dup#1", "x"]);
+});
+
+test("PRD-001.R3: an empty id shared by two profiles is ambiguous", () => {
+	const settings = load({});
+	settings.cliProfiles = [newProfile("", "One"), newProfile("", "Two")];
+	assert.match(ambiguousProfileNotice(settings, ""), /"One", "Two" share one id/);
+	settings.cliProfiles = [newProfile("", "One")];
+	assert.equal(ambiguousProfileNotice(settings, ""), null);
+});
+
+test("PRD-001.R3: row keys are distinct, never a real id, and resolve back to their profile", () => {
+	const list = [newProfile("dup#1", "A"), newProfile("dup", "B"), newProfile("dup", "C"), newProfile("solo", "D")];
+	const keys = list.map((p) => profileRowKey(list, p));
+	assert.equal(new Set(keys).size, 4);
+	assert.equal(keys[0], "dup#1", "a unique id keeps its id");
+	assert.equal(keys[3], "solo");
+	assert.ok(keys[1] !== "dup#1" && keys[2] !== "dup#1" && keys[1] !== keys[2]);
+	list.forEach((p, i) => assert.equal(profileByRowKey(list, keys[i]), p));
+	assert.equal(profileByRowKey(list, "dup"), undefined, "a shared id names no one profile");
 });

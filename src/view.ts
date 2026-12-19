@@ -32,7 +32,7 @@ import {
 	reopenPicks,
 	type MenuMode,
 } from "./settings";
-import { DEFAULT_SETTINGS, isSafeArgValue, launchSignature, profileAgent, promptLayout, recordedAgent, safeCliModels, THEME_CHOICES, THEME_LABELS } from "./settings-core";
+import { ambiguousProfileNotice, DEFAULT_SETTINGS, isSafeArgValue, launchSignature, profileAgent, promptLayout, recordedAgent, safeCliModels, THEME_CHOICES, THEME_LABELS } from "./settings-core";
 import { OBSIDIAN_MCP_SERVER } from "./tool-labels";
 import { McpServer } from "./mcp/server";
 import { createVaultTools } from "./mcp/vault-tools";
@@ -1923,7 +1923,13 @@ export class AgentPanelView extends ItemView {
 		const settings = this.plugin.settings;
 		const currentProfile = profileById(settings, tab.chat.status.profileId) ?? defaultProfile(settings);
 		const profile = profileById(settings, profileId);
-		if (!profile || profile.id === currentProfile.id) return;
+		if (!profile) return;
+		const ambiguous = ambiguousProfileNotice(settings, profile.id);
+		if (ambiguous) {
+			new Notice(ambiguous);
+			return;
+		}
+		if (profile.id === currentProfile.id) return;
 		const storedSession = !!(tab.link.resumeSessionId || tab.conversation?.sessionId);
 		const action = profilePick({
 			session: tab.link.session,

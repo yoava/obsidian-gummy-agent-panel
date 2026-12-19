@@ -45,6 +45,8 @@ import {
 	type PromptStyle,
 	type TabPosition,
 	type ThemeChoice,
+	profileRowKey,
+	withoutProfile,
 } from "./settings-core";
 import type AgentPanelPlugin from "./main";
 import { acceptCustomColor, customColorMessage, customColorProblem, pickerHex } from "./state/prompt-color";
@@ -1202,13 +1204,15 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 		if (!el) return;
 		el.empty();
 		for (const profile of this.plugin.cliMissing.missing()) {
+			const stored = this.plugin.settings.cliProfiles.find((p) => p.id === profile.id);
+			const key = stored ? profileRowKey(this.plugin.settings.cliProfiles, stored) : profile.id;
 			const line = el.createDiv({ cls: "ai-agent-panel-settings-banner-line" });
 			drawIcon(line.createSpan({ cls: "ai-agent-panel-settings-alert", attr: { "aria-hidden": "true" } }), ["triangle-alert", "alert-triangle"]);
 			const text = line.createSpan({ cls: "ai-agent-panel-settings-banner-text", text: `${bannerText(profile)} ` });
-			const fix = text.createEl("a", { cls: "ai-agent-panel-settings-banner-link", text: "Fix it", href: `#${profileHeadingId(profile.id)}` });
+			const fix = text.createEl("a", { cls: "ai-agent-panel-settings-banner-link", text: "Fix it", href: `#${profileHeadingId(key)}` });
 			fix.addEventListener("click", (event) => {
 				event.preventDefault();
-				this.fixProfile(profile.id);
+				this.fixProfile(key);
 			});
 		}
 	}
@@ -2479,6 +2483,8 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		const state = this.plugin.cliMissing;
 		const isDefault = settings.defaultProfileId === profile.id;
+		// Profiles sharing an id still get distinct rows and paint keys.
+		const rowKey = profileRowKey(settings.cliProfiles, profile);
 		const paint = (key: string, painter: (() => void) | null): void => {
 			if (painter) this.profilePaint.set(key, painter);
 			else this.profilePaint.delete(key);
@@ -2486,7 +2492,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 		const rows: PanelRow[] = [
 			{
 				kind: "build",
-				id: `${profile.id}:heading`,
+				id: `${rowKey}:heading`,
 				name: `Profile ${profileLabel(profile)}`,
 				// A sub-heading for the block below it, not a setting of its own.
 				searchable: false,
@@ -2498,7 +2504,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 					// The lint rule forbids a heading element here, as for the section titles; role and level give the outline.
 					const title = setting.nameEl.createDiv({
 						cls: "ai-agent-panel-settings-profile-title",
-						attr: { role: "heading", "aria-level": "3", id: profileHeadingId(profile.id), tabindex: "-1" },
+						attr: { role: "heading", "aria-level": "3", id: profileHeadingId(rowKey), tabindex: "-1" },
 					});
 					title.createSpan({ cls: "ai-agent-panel-settings-profile-label", text: "Profile" });
 					const name = title.createSpan({ cls: "ai-agent-panel-settings-profile-name" });
@@ -2510,17 +2516,17 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 						alert.hidden = !this.plugin.cliMissing.isMissing(profile.id);
 					};
 					draw();
-					this.profileTitles.set(profile.id, title);
-					paint(`${profile.id}:heading`, draw);
+					this.profileTitles.set(rowKey, title);
+					paint(`${rowKey}:heading`, draw);
 					return () => {
-						this.profileTitles.delete(profile.id);
-						paint(`${profile.id}:heading`, null);
+						this.profileTitles.delete(rowKey);
+						paint(`${rowKey}:heading`, null);
 					};
 				},
 			},
 			{
 				kind: "build",
-				id: `${profile.id}:notice`,
+				id: `${rowKey}:notice`,
 				name: "Claude Code was not found",
 				// A status, not a setting.
 				searchable: false,
@@ -2534,13 +2540,13 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 					const text = box.createSpan();
 					const draw = (): void => text.setText(noticeText(profile));
 					draw();
-					paint(`${profile.id}:notice`, draw);
-					return () => paint(`${profile.id}:notice`, null);
+					paint(`${rowKey}:notice`, draw);
+					return () => paint(`${rowKey}:notice`, null);
 				},
 			},
 			{
 				kind: "build",
-				id: `${profile.id}:name`,
+				id: `${rowKey}:name`,
 				name: "Profile name",
 				desc: "Shown in the composer’s Profile control.",
 				visible: () => this.several(),
@@ -2564,7 +2570,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 		rows.push(
 			{
 				kind: "build",
-				id: `${profile.id}:default`,
+				id: `${rowKey}:default`,
 				name: "Use for new conversations",
 				desc: isDefault ? "This profile is the default." : `${profileLabel(defaultProfile(settings))} is the default now.`,
 				visible: () => this.several(),
@@ -2585,13 +2591,13 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 					);
 					const draw = (): void =>
 						void setting.setDesc(current() ? "This profile is the default." : `${profileLabel(defaultProfile(this.plugin.settings))} is the default now.`);
-					paint(`${profile.id}:default`, draw);
-					return () => paint(`${profile.id}:default`, null);
+					paint(`${rowKey}:default`, draw);
+					return () => paint(`${rowKey}:default`, null);
 				},
 			},
 			{
 				kind: "build",
-				id: `${profile.id}:remove`,
+				id: `${rowKey}:remove`,
 				name: `Remove the ${profileLabel(profile)} profile`,
 				visible: () => this.several(),
 				build: (setting) => {
@@ -2607,15 +2613,16 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 						void removeProfile();
 					});
 					const removeProfile = async (): Promise<void> => {
-						settings.cliProfiles = settings.cliProfiles.filter((p) => p.id !== profile.id);
-						if (settings.defaultProfileId === profile.id) settings.defaultProfileId = settings.cliProfiles[0].id;
+						const left = withoutProfile(settings.cliProfiles, profile, settings.defaultProfileId);
+						settings.cliProfiles = left.profiles;
+						settings.defaultProfileId = left.defaultProfileId;
 						await this.plugin.saveSettings();
 						// Down to one profile: the status line's profile segment goes.
 						this.plugin.applyPanelSettings();
 						this.rerender();
 					};
-					paint(`${profile.id}:remove`, () => text.setText(label()));
-					return () => paint(`${profile.id}:remove`, null);
+					paint(`${rowKey}:remove`, () => text.setText(label()));
+					return () => paint(`${rowKey}:remove`, null);
 				},
 			}
 		);
@@ -2667,6 +2674,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 
 	/** On Windows the WSL toggle, then the path (with its Detect button), which it decides where to look, then the launch rows. */
 	private profileRows(profile: CliProfile): PanelRow[] {
+		const rowKey = profileRowKey(this.plugin.settings.cliProfiles, profile);
 		// Set by the arguments row; the path, WSL and sandbox rows all change
 		// what the arguments may contain, so each re-checks them.
 		const argsCheck = { show: () => {} };
@@ -2675,7 +2683,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 		const rows: PanelRow[] = [
 			{
 				kind: "build",
-				id: `${profile.id}:wsl`,
+				id: `${rowKey}:wsl`,
 				name: "Run via WSL",
 				desc: wsl ? "Launch the CLI inside your WSL distro." : "Launch the CLI inside your WSL distro. Windows only.",
 				visible: () => process.platform === "win32",
@@ -2694,7 +2702,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 			},
 			{
 				kind: "build",
-				id: `${profile.id}:path`,
+				id: `${rowKey}:path`,
 				name: "Claude CLI path",
 				desc: wsl ? "Read inside WSL, e.g. claude." : "Path to the claude executable. Empty means auto-detect.",
 				build: (setting) => {
@@ -2722,7 +2730,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 									profile.useWsl = found.useWsl;
 									state.apply(profile.id, state.snapshot(profile.id), true);
 									await this.plugin.saveSettings();
-									this.rerender(`${profile.id}:path`);
+									this.rerender(`${rowKey}:path`);
 									new Notice(
 										found.useWsl
 											? `Found Claude Code in WSL: ${found.path}`
@@ -2746,6 +2754,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 
 	/** Claude in Chrome, the sandbox, and free-form arguments for one profile. */
 	private launchRows(profile: CliProfile, argsCheck: { show: () => void }): PanelRow[] {
+		const rowKey = profileRowKey(this.plugin.settings.cliProfiles, profile);
 		const wsl = this.inWsl(profile);
 		const toggleOptions = {
 			"": "Claude Code default",
@@ -2755,7 +2764,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 		return [
 			{
 				kind: "build",
-				id: `${profile.id}:chrome`,
+				id: `${rowKey}:chrome`,
 				name: "Claude in Chrome",
 				// Passed as set, also for WSL: Claude Code's docs list WSL as unsupported, and /chrome reports whether it connected (DES-002).
 				desc: wsl
@@ -2775,7 +2784,7 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 			},
 			{
 				kind: "build",
-				id: `${profile.id}:sandbox`,
+				id: `${rowKey}:sandbox`,
 				name: "Sandbox",
 				desc: wsl
 					? "Needs bubblewrap and socat in the distro."
@@ -2796,13 +2805,13 @@ export class AgentPanelSettingTab extends PluginSettingTab {
 			},
 			{
 				kind: "build",
-				id: `${profile.id}:args`,
+				id: `${rowKey}:args`,
 				name: "Additional arguments",
 				desc: wsl ? "Added to every launch of this profile." : "Added to every launch, e.g. --add-dir ~/projects. No shell reads them.",
 				build: (setting) => {
 					// Its own token scope (ADR-017 Tokens): Obsidian's settings modal is no panel root.
 					const errorEl = setting.descEl.createDiv({ cls: "ai-agent-panel-scope ai-agent-panel-settings-error" });
-					this.scoped(`launchArgs:${profile.id}`, errorEl);
+					this.scoped(`launchArgs:${rowKey}`, errorEl);
 					argsCheck.show = () => {
 						const { error } = profileLaunchArgs(profile, profile);
 						errorEl.setText(error ?? "");

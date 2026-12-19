@@ -18,6 +18,7 @@ import {
 	cliPermissionMode,
 	defaultProfile,
 	profileAgent,
+	ambiguousProfileNotice,
 	profileById,
 	profileLabel,
 	recordedAgent,
@@ -307,6 +308,11 @@ export class SessionLink {
 		const status = this.host.tab.status;
 		const requested = profileById(settings, status.profileId);
 		const profile = requested ?? defaultProfile(settings);
+		const ambiguous = ambiguousProfileNotice(settings, profile.id);
+		if (ambiguous) {
+			this.host.showError(ambiguous);
+			return false;
+		}
 		// Codex lands with TASK-151's second slice: until then no Codex profile starts (ADR-020).
 		const agent = profileAgent(profile);
 		if (agent !== "claude") {

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rowFacts, supportLinks } from "./.build/state/settings-rows.mjs";
-import { DEFAULT_SETTINGS, newProfile } from "./.build/settings-core.mjs";
+import { rowFacts, rowReset, supportLinks } from "./.build/state/settings-rows.mjs";
+import { DEFAULT_SETTINGS, newProfile, profileRowKey } from "./.build/settings-core.mjs";
 
 /** The defaults, with `over` on top and one profile (id "p1") unless `profile` says otherwise. */
 const settings = (over = {}, profile = {}) => ({
@@ -173,4 +173,13 @@ test("PRD-001.R39: the support buttons read the manifest's fundingUrl in order, 
 	assert.deepEqual(supportLinks({ a: "http://x", b: "javascript:alert(1)", c: 3 }), []);
 	assert.deepEqual(supportLinks(undefined), []);
 	assert.deepEqual(supportLinks(null), []);
+});
+
+test("PRD-001.R3: rows of two same-id profiles resolve by their row keys", () => {
+	const list = [newProfile("dup", "A", { cliPath: "/a" }), newProfile("dup", "B", { cliPath: "/b" })];
+	const s = { ...DEFAULT_SETTINGS, cliProfiles: list };
+	const [k0, k1] = list.map((p) => profileRowKey(list, p));
+	assert.deepEqual(rowFacts(`${k0}:path`, s).terms, ["/a"]);
+	assert.deepEqual(rowFacts(`${k1}:path`, s).terms, ["/b"]);
+	assert.equal(rowReset(`${k1}:path`, s).patches[0].id, k1);
 });

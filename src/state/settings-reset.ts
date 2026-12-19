@@ -3,7 +3,7 @@
  * everything, the patches that apply it, the inverse an Undo applies, and the words of the dialog and the
  * notices. No DOM and no Obsidian; `settings` applies a plan and holds the Undo while its notice shows.
  */
-import { SYNC_UNITS, sanitizeLocalGroups, type AgentPanelSettings } from "../settings-core";
+import { SYNC_UNITS, profileByRowKey, sanitizeLocalGroups, type AgentPanelSettings } from "../settings-core";
 import { rowReset, type ResetPatch } from "./settings-rows";
 
 /** A reset writes keys or a profile field (`settings-rows`), or, with "Also reset what syncs", the sync choices. */
@@ -126,7 +126,7 @@ function restoreOf(settings: AgentPanelSettings, patch: Patch): Patch {
 		case "keys":
 			return { kind: "keys", set: Object.fromEntries(Object.keys(patch.set).map((key) => [key, valueOf(settings, key)])) };
 		case "profile": {
-			const profile = settings.cliProfiles.find((candidate) => candidate.id === patch.id);
+			const profile = profileByRowKey(settings.cliProfiles, patch.id);
 			return { ...patch, value: profile?.[patch.field] ?? "" };
 		}
 		case "groups":
@@ -140,7 +140,7 @@ function holds(settings: AgentPanelSettings, patch: Patch): boolean {
 		case "keys":
 			return Object.entries(patch.set).every(([key, value]) => valueOf(settings, key) === value);
 		case "profile":
-			return settings.cliProfiles.find((candidate) => candidate.id === patch.id)?.[patch.field] === patch.value;
+			return profileByRowKey(settings.cliProfiles, patch.id)?.[patch.field] === patch.value;
 		case "groups":
 			return sameSet(settings.localGroups ?? [], patch.value);
 	}
@@ -158,7 +158,7 @@ export function applyPatches(settings: AgentPanelSettings, patches: readonly Pat
 				}
 				break;
 			case "profile": {
-				const profile = settings.cliProfiles.find((candidate) => candidate.id === patch.id);
+				const profile = profileByRowKey(settings.cliProfiles, patch.id);
 				if (profile) profile[patch.field] = patch.value as never;
 				break;
 			}
