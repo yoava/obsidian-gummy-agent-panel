@@ -96,8 +96,20 @@ export function runShellCommand(
 ): Promise<ShellResult> {
 	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 	const maxChars = options.maxChars ?? DEFAULT_MAX_CHARS;
-	const invocation = shellInvocation(command, options);
 	const startedAt = Date.now();
+	// cmd.exe /c runs only a command's first line and drops the rest silently.
+	if ((options.platform ?? process.platform) === "win32" && !options.useWsl && /[\r\n]/.test(command))
+		return Promise.resolve({
+			command,
+			stdout: "",
+			stderr: "",
+			code: null,
+			timedOut: false,
+			error: "cmd.exe runs only the first line of a command; join the lines with & on one line",
+			durationMs: 0,
+			truncated: false,
+		});
+	const invocation = shellInvocation(command, options);
 
 	return new Promise<ShellResult>((resolve) => {
 		let settled = false;

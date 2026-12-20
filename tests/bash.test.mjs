@@ -184,3 +184,11 @@ test("PRD-002.R16: Add output to chat says a run killed with no exit code failed
 	assert.match(text, /\n\nThe command failed with no exit code\.$/);
 	assert.doesNotMatch(text, /null/);
 });
+
+test("PRD-002.R16: a multi-line command is refused on native Windows, where cmd.exe would run only its first line", async () => {
+	for (const command of ["echo a\necho b", "echo a\r\ndel x"]) {
+		const result = await runShellCommand(command, { cwd: ".", platform: "win32" });
+		assert.equal(result.code, null);
+		assert.match(result.error ?? "", /only the first line/);
+	}
+});

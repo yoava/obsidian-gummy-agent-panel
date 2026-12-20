@@ -59,9 +59,9 @@ Not required (S)
 
 ## Outcome
 
-- [x] AC-1: not run on Windows; the argument shape cmd.exe's `/s` rule strips is built and asserted (`tests/bash.test.mjs`), the run is owed to the owner.
+- [x] AC-1: run on Windows 11 (f15) through `runShellCommand` with Windows Node: `"a b"`, `&`, `|`, `%OS%` behave as typed in cmd.exe ([record](../../verification/2026-12-20-task-144-windows-cmd.md)); a multi-line command is refused (review fix).
 - [x] AC-2: the POSIX and WSL branches are untouched; test "carry no verbatim flag".
 - [x] AC-3: `tests/bash.test.mjs` asserts `windowsVerbatimArguments: true` and `"<command>"` as one argument on win32, neither elsewhere.
-- [x] AC-4: owed, not done; the 1.0.0 known issue stays in the notes' history until the run is recorded.
+- [x] AC-4: the run is recorded (same record). Deviation: run by the agent on the owner's Windows machine with Node, not by the owner in Obsidian; both spawn through `child_process`. The 1.0.0 known issue stays in that release's notes; the Unreleased notes state the fix.
 
 Accepted.

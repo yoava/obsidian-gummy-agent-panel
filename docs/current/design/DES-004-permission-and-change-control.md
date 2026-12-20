@@ -306,7 +306,7 @@ A branch rewinds the conversation, not files. The source conversation, its messa
 | Case | Command line | Working directory |
 | --- | --- | --- |
 | The tab's session profile (else its selected profile) has `useWsl`, on Windows | `wsl.exe --cd <vault> --exec sh -lc <command>` | set by `--cd` |
-| Windows | `%ComSpec%` (else `cmd.exe`) `/d /s /c "<command>"`, spawned with `windowsVerbatimArguments: true` | vault root |
+| Windows | `%ComSpec%` (else `cmd.exe`) `/d /s /c "<command>"`, spawned with `windowsVerbatimArguments: true`; a command with a line break is refused, since cmd.exe runs only its first line | vault root |
 | macOS, Linux | `/bin/sh -c <command>` | vault root |
 
 - Limits: killed with SIGKILL after 60 s; each stream is cut at 100,000 characters with a line saying so, and stops accumulating at twice that.
