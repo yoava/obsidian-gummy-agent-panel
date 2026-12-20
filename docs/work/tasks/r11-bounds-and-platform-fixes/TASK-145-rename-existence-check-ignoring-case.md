@@ -1,5 +1,5 @@
 ---
-status: closed
+status: active
 release: r11-bounds-and-platform-fixes
 number: 145
 size: S
@@ -63,9 +63,9 @@ Not required (S)
 
 ## Outcome
 
-- [x] AC-1: not met by evidence; the vault check is owed and recorded as such. The fix below is correct whether or not Obsidian also refuses; if it does, the owner may drop the fix.
+- [ ] AC-1: not met by evidence; the vault check is owed (owner, at the release pass). The fix below is correct whether or not Obsidian also refuses; if it does, the owner may drop the fix.
 - [x] AC-2: `existingTargetPath` with `sameIgnoringCase` walks `getAllLoadedFiles()` where `namesIgnoreCase(process.platform)`; error names the existing path (`tests/mcp.test.mjs`).
 - [x] AC-3: the note's own path is skipped; test "changes only the case of the note's own name".
 - [x] AC-4: `null` comparison off win32 and darwin leaves the exact lookup; test "stays exact".
 
-Accepted. Deviation: the case helper reaches `mcp/paths` as a parameter, not an import (A7).
+Reopened 2026-12-20: AC-1 has no evidence yet (Fable review). Deviation: the case helper reaches `mcp/paths` as a parameter, not an import (A7).
