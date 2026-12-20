@@ -44,7 +44,7 @@ import type { AgentReady, AgentSignal } from "./protocol/agent-client";
 import type { StreamMessage } from "./protocol/types";
 import type AgentPanelPlugin from "./main";
 import { ContextBuilder } from "./context-builder";
-import { placeInVault } from "./edits";
+import { namesIgnoreCase, placeInVault, sameIgnoringCase } from "./edits";
 import { ChatTab } from "./tab/chat-tab";
 import { PanelCommands } from "./tab/panel-commands";
 import { ClearFlow } from "./tab/clear-flow";
@@ -1555,7 +1555,11 @@ export class AgentPanelView extends ItemView {
 					"reading or setting properties, or seeing what the user currently has open. Plain file reads and text searches are " +
 					"better served by Read and Grep.",
 			},
-			createVaultTools(this.app, () => this.context.lastEditorView)
+			createVaultTools(
+				this.app,
+				() => this.context.lastEditorView,
+				namesIgnoreCase(process.platform) ? sameIgnoringCase : null
+			)
 		);
 		return this.obsidianMcp;
 	}

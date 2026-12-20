@@ -4,6 +4,11 @@
 
 ### For contributors
 
+- **Rename ignores case when checking the target.** On macOS and Windows,
+  `obsidian_rename` refuses a target that matches another note only by case,
+  naming that note; a rename that changes only the case of the note's own
+  name still works. Linux is unchanged. The vault check that Obsidian does
+  not itself refuse the overwrite is still owed (TASK-145).
 - **Directory lint rules.** `src/` is clean under eslint-plugin-obsidianmd
   0.6.0 as well as 0.4.2: UI labels in sentence case, `activeDocument` and
   `.instanceOf()` for popout windows. The custom-color placeholder now reads

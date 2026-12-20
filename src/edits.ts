@@ -241,7 +241,7 @@ function foldChar(char: string): string {
 }
 
 /** Two names equal ignoring case; different lengths end the test before any folding. */
-function sameIgnoringCase(a: string, b: string): boolean {
+export function sameIgnoringCase(a: string, b: string): boolean {
 	const left = [...a];
 	const right = [...b];
 	if (left.length !== right.length) return false;

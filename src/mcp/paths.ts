@@ -105,3 +105,24 @@ export function renameTargetError(newPath: string, configDir: string): string | 
 export function renameTargetPath(newPath: string): string {
 	return pathSegments(newPath).join("/");
 }
+
+/**
+ * The vault path in `existing` that `target` names, or null: an exact match,
+ * or, when `sameName` is given, one it calls equal (a case-insensitive
+ * comparison where the file system folds case; the caller passes it, since
+ * this module imports nothing). `own` is the note being renamed and never
+ * clashes with itself, so a rename that changes only the case of its own
+ * name goes through.
+ */
+export function existingTargetPath(
+	target: string,
+	existing: Iterable<string>,
+	own: string,
+	sameName: ((a: string, b: string) => boolean) | null
+): string | null {
+	for (const path of existing) {
+		if (path === own) continue;
+		if (path === target || (sameName !== null && sameName(path, target))) return path;
+	}
+	return null;
+}

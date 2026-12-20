@@ -8,7 +8,8 @@ const { parseQuery, matchesQuery, normalizeProperties, searchLimit } = await imp
 	"./.build/mcp/query.mjs"
 );
 const { renameReply, unadoptedMcp } = await import("./.build/mcp/replies.mjs");
-const { renameTargetError, renameTargetPath } = await import("./.build/mcp/paths.mjs");
+const { sameIgnoringCase } = await import("./.build/edits.mjs");
+const { renameTargetError, renameTargetPath, existingTargetPath } = await import("./.build/mcp/paths.mjs");
 
 function server(tools = []) {
 	return new McpServer({ name: "obsidian", version: "1.2.3" }, tools);
@@ -678,4 +679,23 @@ test("PRD-001.R38: before adoption a tool call, any other request and a malforme
 	assert.equal(unadoptedMcp("tools/call").allow, false);
 	assert.equal(unadoptedMcp(null).allow, false);
 	assert.equal(unadoptedMcp({ id: 3, method: 5 }).allow, false);
+});
+
+// ---- the rename existence check ---------------------------------------------
+
+test("PRD-004.R7: a rename target matching another note only by case is refused where case folds", () => {
+	assert.equal(
+		existingTargetPath("notes/readme.md", ["Notes/README.md", "Notes/Other.md"], "Notes/Other.md", sameIgnoringCase),
+		"Notes/README.md"
+	);
+	assert.equal(existingTargetPath("NOTES/other.MD", ["Notes/Other.md"], "x.md", sameIgnoringCase), "Notes/Other.md");
+});
+
+test("PRD-004.R7: a rename that changes only the case of the note's own name is not a clash", () => {
+	assert.equal(existingTargetPath("notes/readme.md", ["Notes/README.md"], "Notes/README.md", sameIgnoringCase), null);
+});
+
+test("PRD-004.R7: with no case folding the rename existence check stays exact", () => {
+	assert.equal(existingTargetPath("notes/readme.md", ["Notes/README.md"], "x.md", null), null);
+	assert.equal(existingTargetPath("Notes/README.md", ["Notes/README.md"], "x.md", null), "Notes/README.md");
 });

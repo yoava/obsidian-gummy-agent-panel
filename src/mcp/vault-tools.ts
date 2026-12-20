@@ -16,7 +16,7 @@ import {
 	searchLimit,
 	type NoteFacts,
 } from "./query";
-import { renameTargetError, renameTargetPath } from "./paths";
+import { existingTargetPath, renameTargetError, renameTargetPath } from "./paths";
 import { renameReply } from "./replies";
 
 /**
@@ -95,7 +95,12 @@ function lastFocusedEditor(app: App, lastEditor: () => MarkdownView | null): Mar
 }
 
 /** `lastEditor`: the Markdown view the panel last saw focused, if any. */
-export function createVaultTools(app: App, lastEditor: () => MarkdownView | null): McpTool[] {
+export function createVaultTools(
+	app: App,
+	lastEditor: () => MarkdownView | null,
+	/** Two vault paths equal as the file system compares them ignoring case, or null where it does not. */
+	sameNameIgnoringCase: ((a: string, b: string) => boolean) | null
+): McpTool[] {
 	return [
 		{
 			name: "obsidian_links",
@@ -310,8 +315,17 @@ export function createVaultTools(app: App, lastEditor: () => MarkdownView | null
 
 				const target = normalizePath(renameTargetPath(newPath.value));
 				if (target === file.path) return textResult(`${file.path} is already there.`);
-				if (app.vault.getAbstractFileByPath(target))
-					return errorResult(`${target} already exists - pick another name.`);
+				// The vault index is the source of truth; where the file system folds case
+				// (macOS, Windows) a note differing only by case counts as the target.
+				const taken = app.vault.getAbstractFileByPath(target)
+					? target
+					: existingTargetPath(
+							target,
+							app.vault.getAllLoadedFiles().map((entry) => entry.path),
+							file.path,
+							sameNameIgnoringCase
+						);
+				if (taken) return errorResult(`${taken} already exists - pick another name.`);
 
 				// renameFile does not create intermediate folders.
 				const parent = target.split("/").slice(0, -1).join("/");
