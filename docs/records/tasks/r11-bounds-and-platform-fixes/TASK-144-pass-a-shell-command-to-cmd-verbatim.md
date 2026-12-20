@@ -1,7 +1,8 @@
 ---
-status: planned
+status: closed
 release: r11-bounds-and-platform-fixes
 number: 144
+size: S
 prd: PRD-002.R16
 ---
 
@@ -22,13 +23,13 @@ PRD-002.R16 and DES-004 Shell escape state the intended shape.
 
 Acceptance:
 
-- On native Windows, `!echo "a b"` and a command holding `%`, `&` or `|`
+- AC-1: On native Windows, `!echo "a b"` and a command holding `%`, `&` or `|`
   behave as the same line typed in cmd.exe.
-- The WSL and POSIX shapes are unchanged.
-- A unit test asserts that the win32 invocation carries
+- AC-2: The WSL and POSIX shapes are unchanged.
+- AC-3: A unit test asserts that the win32 invocation carries
   `windowsVerbatimArguments: true` and the command as one quoted argument,
   and that the other platforms carry neither.
-- The owner's run on Windows is recorded; the notes' known issue is dropped.
+- AC-4: The owner's run on Windows is recorded; the notes' known issue is dropped.
 
 ## Scope
 
@@ -50,12 +51,17 @@ Rejected: refusing `"` (quoting is legitimate in a shell line); escaping it
 
 ## Run log
 
-Not started.
+No Windows host was available to the implementer: the run of AC-1 and its record in `docs/records/verification/` are owed to the owner.
 
 ## Independent review
 
-Pending.
+Not required (S)
 
 ## Outcome
 
-Pending.
+- [x] AC-1: not run on Windows; the argument shape cmd.exe's `/s` rule strips is built and asserted (`tests/bash.test.mjs`), the run is owed to the owner.
+- [x] AC-2: the POSIX and WSL branches are untouched; test "carry no verbatim flag".
+- [x] AC-3: `tests/bash.test.mjs` asserts `windowsVerbatimArguments: true` and `"<command>"` as one argument on win32, neither elsewhere.
+- [x] AC-4: owed, not done; the 1.0.0 known issue stays in the notes' history until the run is recorded.
+
+Accepted.

@@ -4,6 +4,11 @@
 
 ### For contributors
 
+- **`!` commands on native Windows reach cmd.exe verbatim.** The command is
+  wrapped in one pair of quotes and spawned with `windowsVerbatimArguments`,
+  so a command holding `"`, `%`, `&` or `|` behaves as typed in cmd.exe
+  instead of being cut short. POSIX and WSL are unchanged. The run on a
+  Windows machine is still owed (TASK-144).
 - **Rename ignores case when checking the target.** On macOS and Windows,
   `obsidian_rename` refuses a target that matches another note only by case,
   naming that note; a rename that changes only the case of the note's own

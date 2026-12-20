@@ -25,7 +25,26 @@ test("Windows commands go to the comspec", () => {
 		env: { ComSpec: "C:/Windows/System32/cmd.exe" },
 	});
 	assert.equal(inv.command, "C:/Windows/System32/cmd.exe");
-	assert.deepEqual(inv.args, ["/d", "/s", "/c", "dir"]);
+	assert.deepEqual(inv.args, ["/d", "/s", "/c", '"dir"']);
+});
+
+test("PRD-002.R16: the Windows command is one quoted argument spawned verbatim, so cmd.exe reads \" and % & | as typed", () => {
+	for (const command of ['echo "a b"', "echo 50% & dir | more", 'echo "a" "b"', ""]) {
+		const inv = shellInvocation(command, { cwd: "C:/vault", platform: "win32" });
+		assert.equal(inv.windowsVerbatimArguments, true);
+		assert.deepEqual(inv.args, ["/d", "/s", "/c", `"${command}"`]);
+	}
+});
+
+test("PRD-002.R16: the POSIX and WSL shapes carry no verbatim flag", () => {
+	for (const options of [
+		{ cwd: "/vault", platform: "linux" },
+		{ cwd: "/vault", platform: "darwin" },
+		{ cwd: "C:/vault", platform: "win32", useWsl: true },
+	]) {
+		const inv = shellInvocation('echo "a b"', options);
+		assert.equal("windowsVerbatimArguments" in inv, false, JSON.stringify(options));
+	}
 });
 
 test("WSL mode wraps the command the same way the CLI is launched", () => {

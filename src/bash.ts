@@ -43,6 +43,8 @@ export interface Invocation {
 	command: string;
 	args: string[];
 	cwd?: string;
+	/** Set for cmd.exe only: Node must not re-quote the arguments (see `shellInvocation`). */
+	windowsVerbatimArguments?: true;
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -54,6 +56,10 @@ const DEFAULT_MAX_CHARS = 100_000;
  *
  * The command reaches the shell as a single argument, never concatenated into a
  * larger command line, so the user's own quoting is what the shell sees.
+ *
+ * cmd.exe does not read the `\"` escape Node adds to a Windows command line, so
+ * its command is wrapped in one pair of quotes and spawned with verbatim
+ * arguments: `/s` strips exactly that pair and the rest reaches cmd.exe as typed.
  */
 export function shellInvocation(command: string, options: ShellOptions): Invocation {
 	const platform = options.platform ?? process.platform;
@@ -68,8 +74,9 @@ export function shellInvocation(command: string, options: ShellOptions): Invocat
 	if (platform === "win32")
 		return {
 			command: options.env?.ComSpec ?? process.env.ComSpec ?? "cmd.exe",
-			args: ["/d", "/s", "/c", command],
+			args: ["/d", "/s", "/c", `"${command}"`],
 			cwd: options.cwd,
+			windowsVerbatimArguments: true,
 		};
 	return { command: "/bin/sh", args: ["-c", command], cwd: options.cwd };
 }
@@ -123,6 +130,7 @@ export function runShellCommand(
 				env: { ...process.env, ...options.env },
 				stdio: ["ignore", "pipe", "pipe"],
 				windowsHide: true,
+				windowsVerbatimArguments: invocation.windowsVerbatimArguments,
 				shell: false,
 			});
 		} catch (err) {

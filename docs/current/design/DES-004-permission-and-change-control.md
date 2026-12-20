@@ -300,12 +300,12 @@ A branch rewinds the conversation, not files. The source conversation, its messa
 
 - `tab/shell-escape` checks, at the send path's step 5, after panel commands (DES-003 Composer): the trimmed text starts with `!`, `enableBashMode` is on (the default; the `bash` unit, device-local by default), and a command follows. Otherwise the text goes to Claude as an ordinary message.
 - The command runs at once, whether or not a turn is running, and needs no CLI session. Nothing is sent to the model.
-- `shellInvocation` builds one of three shapes; the command is always a single argv element, spawned with `shell: false`, no stdin, Obsidian's environment and a hidden window.
+- `shellInvocation` builds one of three shapes; the command is always a single argv element, spawned with `shell: false`, no stdin, Obsidian's environment and a hidden window. On Windows that element is the command in one pair of quotes and Node passes it verbatim: Node's own `\"` escape is not cmd.exe's, which has none for `"` inside a `/c` string, and `/s` strips exactly the outer pair, so `"`, `%`, `&` and `|` reach cmd.exe as typed. The other two shapes carry no such flag.
 
 | Case | Command line | Working directory |
 | --- | --- | --- |
 | The tab's session profile (else its selected profile) has `useWsl`, on Windows | `wsl.exe --cd <vault> --exec sh -lc <command>` | set by `--cd` |
-| Windows | `%ComSpec%` (else `cmd.exe`) `/d /s /c <command>` | vault root |
+| Windows | `%ComSpec%` (else `cmd.exe`) `/d /s /c "<command>"`, spawned with `windowsVerbatimArguments: true` | vault root |
 | macOS, Linux | `/bin/sh -c <command>` | vault root |
 
 - Limits: killed with SIGKILL after 60 s; each stream is cut at 100,000 characters with a line saying so, and stops accumulating at twice that.
