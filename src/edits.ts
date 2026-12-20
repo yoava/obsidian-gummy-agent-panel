@@ -281,12 +281,17 @@ export function vaultRelativePath(
 
 /**
  * The Windows spelling of a WSL mount path, `/mnt/<drive>/...` as `<D>:/...`
- * (the drive letter upper-cased), or null for any other path. Only the
+ * (the drive letter upper-cased), or null for any other path. The path is
+ * resolved as POSIX first, as WSL resolves it, so `..` cannot leave the mount
+ * after the mapping and a `\` (a name character in WSL) is refused. Only the
  * default mount root `/mnt` is known.
  */
 export function wslMountToWindows(path: string): string | null {
-	const match = /^\/mnt\/([A-Za-z])(\/.*)?$/.exec(path);
-	return match ? `${match[1].toUpperCase()}:${match[2] ?? "/"}` : null;
+	const posix = resolvePath(path, false);
+	if (posix === null || posix.anchor !== "/") return null;
+	const [mount, drive, ...rest] = posix.segments;
+	if (mount !== "mnt" || drive === undefined || !/^[A-Za-z]$/.test(drive)) return null;
+	return `${drive.toUpperCase()}:/${rest.join("/")}`;
 }
 
 /**

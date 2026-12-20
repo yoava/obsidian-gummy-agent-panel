@@ -62,12 +62,12 @@ form decides the separator rules in `vaultRelativePath`.
 
 ## Independent review
 
-Pending.
+Fable, 2026-12-20, on 6327f7f: Fail. Blocker: the mapping ran before `..` was resolved, so `/mnt/c/../../vault/secret.md` (the Linux `/vault`) was placed in a vault at `C:\vault`. Should-fix: the WSL flag came from the live profile, not the running session; non-default mounts read as drives (undocumented). Fixed in the follow-up commit; recheck pending.
 
 ## Outcome
 
 - [x] AC-1: `placeInVault(..., useWsl)` maps `/mnt/<drive>` through `wslMountToWindows`; `tests/edits.test.mjs` covers `/mnt/c` and `/mnt/C`. Card, change list and restore dialog all place through `TabEditTracker.resolve` or `view.vaultRelative`. The vault check on the F15 is owed.
-- [x] AC-2: the flag is true only for a WSL profile on win32; tests: native profile, macOS, Linux.
+- [x] AC-2: the flag is the running session's launch (`launchTarget.useWsl`), else the profile's, and maps only on win32; tests: native profile, macOS, Linux.
 - [x] AC-3: a `//wsl.localhost/` root keeps its UNC anchor; test "unchanged by the mapping".
 - [x] AC-4: DES-004 Edit planning and the release notes rewritten.
 

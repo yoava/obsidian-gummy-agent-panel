@@ -602,7 +602,7 @@ export class AgentPanelView extends ItemView {
 		const edits = new TabEditTracker({
 			adapter: this.app.vault.adapter,
 			root: () => this.plugin.getVaultPath(),
-			useWsl: () => this.tabUsesWsl(chat),
+			useWsl: () => this.tabUsesWsl(tab),
 		});
 		const flow = new PermissionFlow({ tab: chat, edits });
 		const clear = new ClearFlow({
@@ -1832,12 +1832,18 @@ export class AgentPanelView extends ItemView {
 
 	/** A path a tool call reported, relative to the vault; null outside it or when the vault has no local path. */
 	private vaultRelative(reported: string, tab: PanelTab): string | null {
-		return placeInVault(reported, () => this.plugin.getVaultPath(), process.platform, this.tabUsesWsl(tab.chat));
+		return placeInVault(reported, () => this.plugin.getVaultPath(), process.platform, this.tabUsesWsl(tab));
 	}
 
-	/** Whether the tab's profile runs the CLI in WSL (the profile the shell escape uses too). */
-	private tabUsesWsl(chat: ChatTab): boolean {
-		const profile = profileById(this.plugin.settings, chat.status.profileId) ?? defaultProfile(this.plugin.settings);
+	/**
+	 * Whether the tab's CLI runs in WSL: as its running session was launched,
+	 * else as its profile says (the profile the shell escape uses too), so a
+	 * profile toggled mid-session cannot remap the paths that session reports.
+	 */
+	private tabUsesWsl(tab: PanelTab): boolean {
+		const running = tab.link.session?.launchTarget.useWsl;
+		if (running !== undefined) return running;
+		const profile = profileById(this.plugin.settings, tab.chat.status.profileId) ?? defaultProfile(this.plugin.settings);
 		return profile.useWsl;
 	}
 

@@ -355,6 +355,24 @@ test("PRD-002.R6: wslMountToWindows maps /mnt/<drive> paths and nothing else", (
 		assert.equal(wslMountToWindows(other), null, other);
 });
 
+test("PRD-002.R6: wslMountToWindows resolves the path as WSL does before mapping it", () => {
+	assert.equal(wslMountToWindows("/mnt/c/Users/../Vault/./a.md"), "C:/Vault/a.md");
+	assert.equal(wslMountToWindows("//mnt//c//a.md"), "C:/a.md");
+	assert.equal(wslMountToWindows("/mnt/c/../d/vault/a.md"), "D:/vault/a.md", "the D: mount, as WSL resolves it");
+	assert.equal(wslMountToWindows("/mnt/c/vault/../../x"), "X:/", "the X: mount");
+	for (const escape of ["/mnt/c/../../vault/secret.md", "/mnt/c/../../etc/x", "/mnt/c/vault/x\\..\\b.md"])
+		assert.equal(wslMountToWindows(escape), null, escape);
+});
+
+test("PRD-002.R6: a WSL path that leaves its mount is never placed in a Windows vault", () => {
+	const at = (root) => () => root;
+	assert.equal(placeInVault("/mnt/c/../../vault/secret.md", at("C:\\vault"), "win32", true), null, "/vault on the Linux disk");
+	assert.equal(placeInVault("/mnt/c/../../etc/x", at("C:\\etc"), "win32", true), null, "/etc on the Linux disk");
+	assert.equal(placeInVault("/mnt/c/../d/vault/a.md", at("C:\\d\\vault"), "win32", true), null, "drive D:");
+	assert.equal(placeInVault("/mnt/c/vault/x\\..\\b.md", at("C:\\vault"), "win32", true), null, "a WSL name with backslashes");
+	assert.equal(placeInVault("/mnt/c/vault/sub/../b.md", at("C:\\vault"), "win32", true), "b.md", "inside the mount");
+});
+
 test("PRD-002.R6: under a WSL profile on Windows a /mnt path is placed in the vault, in either drive case", () => {
 	const root = () => "C:\\Users\\me\\Vault";
 	assert.equal(placeInVault("/mnt/c/Users/me/Vault/Notes/a.md", root, "win32", true), "Notes/a.md");

@@ -2,24 +2,31 @@
 
 ## Unreleased
 
-### For contributors
+### For users
 
 - **WSL edits show as vault paths.** Under a WSL profile on Windows, a path the
   CLI reports as `/mnt/<drive>/...` is mapped to its drive before the vault
   check, so edit cards, the change list and the restore dialog show
-  `Notes/a.md` for a vault file, in either drive-letter case. Native
-  profiles, macOS, Linux and `//wsl.localhost/` vaults are unchanged. The
-  check in a Windows vault under a WSL profile is still owed (TASK-143).
+  `Notes/a.md` for a vault file, in either drive-letter case. The path is
+  resolved as WSL resolves it first, so `..` cannot step out of the mount, and
+  the running session's launch decides, not a profile toggled since. Only the
+  default `/mnt` mount root is known: with automount off or a custom root,
+  a `/mnt/c/...` path is still read as the Windows drive. Native profiles,
+  macOS, Linux and `//wsl.localhost/` vaults are unchanged.
 - **`!` commands on native Windows reach cmd.exe verbatim.** The command is
   wrapped in one pair of quotes and spawned with `windowsVerbatimArguments`,
   so a command holding `"`, `%`, `&` or `|` behaves as typed in cmd.exe
-  instead of being cut short. POSIX and WSL are unchanged. The run on a
-  Windows machine is still owed (TASK-144).
+  instead of being cut short (checked on Windows 11).
+  POSIX and WSL are unchanged.
 - **Rename ignores case when checking the target.** On macOS and Windows,
-  `obsidian_rename` refuses a target that matches another note only by case,
-  naming that note; a rename that changes only the case of the note's own
-  name still works. Linux is unchanged. The vault check that Obsidian does
-  not itself refuse the overwrite is still owed (TASK-145).
+  `obsidian_rename` refuses a target that matches another note only by
+  simple case (`Notes/A.md` beside `notes/a.md`), naming that note; a rename
+  that changes only the case of the note's own name still works. Special
+  folds (`ς`/`σ`, `ſ`/`s`) and Unicode normalization forms are not compared.
+  Linux is unchanged.
+
+### For contributors
+
 - **Directory lint rules.** `src/` is clean under eslint-plugin-obsidianmd
   0.6.0 as well as 0.4.2: UI labels in sentence case, `activeDocument` and
   `.instanceOf()` for popout windows. The custom-color placeholder now reads

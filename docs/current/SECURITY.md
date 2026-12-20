@@ -86,7 +86,10 @@ and every one of these except the clipboard depends on it.
   profile, set inside the distro or named in `WSLENV`).
   *Restore files* asks the CLI for a dry run, names every file in a
   confirmation (marking those outside the vault), then has the CLI write them
-  back; it also undoes later turns' tracked edits and deletes tracked files
+  back. Inside or outside is judged by path spelling, so a folder symlinked
+  into the vault counts as inside, and under a WSL profile a `/mnt/<drive>/`
+  path is read as that Windows drive even where the distro mounts drives
+  elsewhere or not at all; it also undoes later turns' tracked edits and deletes tracked files
   created since, outright rather than to trash. Subagent edits (other than a
   foreground forked skill's), shell commands, the vault tools, links and
   directories are not restored. On load
