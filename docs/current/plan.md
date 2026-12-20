@@ -50,9 +50,8 @@ gate below.
 Priorities (owner, 2026-12-17):
 
 - **P1: Codex support**, release 1.1.0.
-- **P2: development on macOS.** Since scaffold 2.8.4 the policy tests
-  and `npm test` pass on macOS; `make verify` on macOS is the check that
-  closes this item.
+- **P2: development on macOS.** Done: `make verify` passes on macOS
+  since scaffold 2.8.4.
 
 The built plugin already installs and runs on macOS, Linux and Windows; the
 bounds and platform fixes (item 5) are fixes, not a gate on new features.
