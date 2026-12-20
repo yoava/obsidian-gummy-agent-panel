@@ -1840,7 +1840,7 @@ export class AgentPanelView extends ItemView {
 	 */
 	private folderOutsideVault(target: string): string | null {
 		try {
-			return folderOutsideRealVault(target, this.plugin.getVaultPath(), realPathOf);
+			return folderOutsideRealVault(target, this.plugin.getVaultPath(), realPathOf, process.platform);
 		} catch {
 			return null;
 		}

@@ -79,7 +79,9 @@ vault (target missing) was placed inside on Linux and Windows, since every
 ELOOP, EACCES and WSL links win32 cannot follow. Should-fix: `..` after a
 link was folded before `realpath`; DES-006 still denied the check; AC-4's
 card note; optional injections failing open; no Linux or Windows run. Fixed
-in the next commit; recheck pending.
+in e01dffa and 31f3403. Recheck: Pass (AC-1, 2, 3, 5 met; AC-4 card note left
+to the owner), with one should-fix: an `lstat` that also failed (EACCES,
+ELOOP) threw, so the rename check failed open; fixed in the next commit.
 
 ## Outcome
 

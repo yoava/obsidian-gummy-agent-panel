@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -117,4 +117,21 @@ test("PRD-002.R6: under WSL a path with .. is never opened through the mapping w
 	assert.equal(placeInVault("/mnt/c/vault/Linked/../secret.md", root, "win32", true, real), null);
 	assert.equal(placeInVault("/mnt/c/vault/Notes/a.md", root, "win32", true, real), "Notes/a.md");
 	assert.equal(placeInVault("/mnt/c/vault/a.md ", root, "win32", true, real), null, "the trailing-space rule holds with real paths");
+});
+
+test("PRD-002.R6: a path whose lstat fails too is unknown, not an error", (t) => {
+	if (platform === "win32" || process.getuid?.() === 0) return t.skip("needs POSIX modes and a non-root user");
+	const f = fixture(t);
+	if (!f) return;
+	const locked = path.join(f.outside, "locked");
+	mkdirSync(path.join(locked, "in"), { recursive: true });
+	symlinkSync(path.join(locked, "in"), path.join(f.vault, "Locked"));
+	chmodSync(locked, 0o000);
+	try {
+		assert.equal(realPathOf(path.join(f.vault, "Locked", "sub", "a.md")), null);
+		assert.equal(folderOutsideRealVault("Locked/sub/a.md", f.vault, realPathOf, platform), "Locked/sub", "the rename is refused");
+	} finally {
+		// Before the fixture's cleanup, which cannot remove a folder it may not search.
+		chmodSync(locked, 0o755);
+	}
 });

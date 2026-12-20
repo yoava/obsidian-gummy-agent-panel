@@ -24,7 +24,12 @@ export function realPathOf(path: string): string | null {
 		} catch {
 			// Only a name that is not there may be kept as written; a link whose
 			// target is missing is there, and the write would follow it.
-			if (lstatSync(current, { throwIfNoEntry: false }) !== undefined) return null;
+			// An lstat that fails too (a folder it may not search, a loop) is unknown.
+			try {
+				if (lstatSync(current, { throwIfNoEntry: false }) !== undefined) return null;
+			} catch {
+				return null;
+			}
 			const cut = Math.max(current.lastIndexOf("/"), current.lastIndexOf("\\"));
 			const name = current.slice(cut + 1);
 			if (cut < 0 || name === "" || name === "." || name === "..") return null;
