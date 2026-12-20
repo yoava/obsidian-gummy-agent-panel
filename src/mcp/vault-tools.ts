@@ -319,7 +319,7 @@ export function createVaultTools(
 				// (macOS, Windows) a note differing only by case counts as the target.
 				const taken = app.vault.getAbstractFileByPath(target)
 					? target
-					: existingTargetPath(
+					: sameNameIgnoringCase && existingTargetPath(
 							target,
 							app.vault.getAllLoadedFiles().map((entry) => entry.path),
 							file.path,

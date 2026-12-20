@@ -6,8 +6,9 @@
 
 - **WSL edits show as vault paths.** Under a WSL profile on Windows, a path the
   CLI reports as `/mnt/<drive>/...` is mapped to its drive before the vault
-  check, so edit cards, the change list and the restore dialog show
-  `Notes/a.md` for a vault file, in either drive-letter case. The path is
+  check, so edit cards and the change list show `Notes/a.md` for a vault
+  file, and the restore dialog stops marking it outside the vault, in either
+  drive-letter case. The path is
   resolved as WSL resolves it first, so `..` cannot step out of the mount, and
   the running session's launch decides, not a profile toggled since. A
   drive or UNC spelling, or a name Windows reads differently (a trailing

@@ -172,6 +172,11 @@ In order; each is its own change with its own tasks and commits:
     - PRD-002.R6: under a WSL profile, `/mnt/c/vault/NUL` (and `CON`, `AUX`,
       `COM1`) is placed as a vault name that Windows reads as a device; treat
       reserved device names as outside (review of task 143, nit).
+    - PRD-002.R16: a `!` run's error (a spawn failure, or the refusal of a
+      multi-line command on native Windows) is not kept in history or the
+      exported transcript: `record` in `src/tab/shell-escape.ts` stores no
+      `error`, so a reopened card shows a generic failure (Codex review of
+      r11).
   - Code gaps against the accepted designs (no user-visible defect yet):
     - Path segments are split twice, by `resolvePath` (`src/edits.ts`) and
       `pathSegments` (`src/mcp/paths.ts`), on purpose: a rename target passes
