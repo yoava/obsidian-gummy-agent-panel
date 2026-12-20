@@ -23,7 +23,7 @@ const LAYER_1 = [
 	"transcript-markdown", "restore", "mcp/server", "mcp/query", "timers", "save-queue", "mcp/replies",
 	"usage-core", "attachments", "mcp/paths", "edit-tracker", "json", "context-format",
 ];
-const LAYER_2 = ["session", "protocol/client", "cli", "cli-args", "bash"];
+const LAYER_2 = ["session", "protocol/client", "cli", "cli-args", "bash", "real-path"];
 const LAYER_3 = [
 	"history", "export", "mcp/vault-tools", "diffview", "confirm-modal", "report-view", "suggest",
 	"local-store", "icon", "context-builder", "theme-scope", "fonts",
@@ -189,8 +189,8 @@ export function graphViolations(graph) {
 				add(id, "A7: vault-tools imports only mcp and obsidian", target);
 			if (target === "node:child_process" && !["protocol/client", "bash", "cli"].includes(id))
 				add(id, "A8: node:child_process only in protocol/client, bash and cli", target);
-			if (["node:fs", "node:os", "node:path"].includes(target) && id !== "cli")
-				add(id, "A8: node:fs, node:os and node:path only in cli", target);
+			if (["node:fs", "node:os", "node:path"].includes(target) && id !== "cli" && !(id === "real-path" && target === "node:fs"))
+				add(id, "A8: node:fs, node:os and node:path only in cli; node:fs also in real-path", target);
 			if (target.startsWith("node_modules/")) {
 				if (id !== "fonts" || !ADMITTED_FILES.includes(target))
 					add(id, "A11: only fonts imports the admitted font files", target);
@@ -514,6 +514,7 @@ test("ADR-016: the graph rules find each kind of breach", () => {
 		["view", new Set(["tab/chat-tab", "ui/shell", "ui/header", "ui/dom", "session"])],
 		["tab/chat-tab", new Set(["obsidian"])],
 		["ui/shell", new Set(["ui/dom", "history", "node:fs"])],
+		["real-path", new Set(["node:fs", "node:os"])],
 		["ui/header", new Set(["ui/dom"])],
 		["ui/dom", new Set(["obsidian"])],
 		["state/tab", new Set(["obsidian", "ui/dom", "models"])],
@@ -548,7 +549,8 @@ test("ADR-016: the graph rules find each kind of breach", () => {
 		"protocol/client: A5: protocol imports only protocol, timers, json and node:child_process",
 		"session: A6: session imports only protocol",
 		"mcp/query: A7: imports nothing",
-		"ui/shell: A8: node:fs, node:os and node:path only in cli",
+		"ui/shell: A8: node:fs, node:os and node:path only in cli; node:fs also in real-path",
+		"real-path: A8: node:fs, node:os and node:path only in cli; node:fs also in real-path",
 		"settings: A11: externals are Obsidian's modules and Node builtins",
 		"suggest: A11: only fonts imports the admitted font files",
 		"ui/header: P5: exactly one importer",
@@ -561,6 +563,10 @@ test("ADR-016: the graph rules find each kind of breach", () => {
 	assert.ok(!rules.has("ui/dom: P5: exactly one importer"), "ui/dom may have several importers");
 	assert.ok(!rules.has("fonts: A11: only fonts imports the admitted font files"), "fonts imports the admitted files");
 	assert.ok(!rules.has("main: G2: only main imports usage-core"), "main builds the usage service");
+	assert.ok(
+		!found.some((v) => v.file === "real-path" && v.detail === "node:fs"),
+		"real-path may read real paths through node:fs",
+	);
 });
 
 test("ADR-016: the symbol rules find each kind of breach, through a namespace import too", (t) => {

@@ -1,5 +1,5 @@
 ---
-status: planned
+status: active
 release: r11-bounds-and-platform-fixes
 number: 142
 prd: PRD-004.R7
@@ -24,14 +24,14 @@ the bound.
 
 Acceptance:
 
-- An edit whose target's real path lies outside the vault root's real path is
+- AC-1: An edit whose target's real path lies outside the vault root's real path is
   shown as outside the vault on the card and in the change list.
-- `obsidian_rename` refuses a target whose parent folder's real path lies
+- AC-2: `obsidian_rename` refuses a target whose parent folder's real path lies
   outside the vault, with an error naming the folder.
-- A vault whose root is itself a symlink still places its own files.
-- A root whose real path cannot be read (a non-local file system) falls back
+- AC-3: A vault whose root is itself a symlink still places its own files.
+- AC-4: A root whose real path cannot be read (a non-local file system) falls back
   to spelling, and the card says so.
-- SECURITY.md, DES-004, DES-006 and the notes' known issue are rewritten.
+- AC-5: SECURITY.md, DES-004, DES-006 and the notes' known issue are rewritten.
 
 ## Scope
 
@@ -59,7 +59,17 @@ them for the diff.
 
 ## Run log
 
-Not started.
+- 2026-12-20: owner patch `docs/work/patches/real-path/` applied (W24, relayed
+  yes verified with cos-verify). `src/real-path.ts` (`realPathOf`, layer 2,
+  the only `node:fs` user besides `cli`); `placeInVault` takes it as `real`;
+  `folderOutsideRealVault` in `edits` for the rename, injected into
+  `createVaultTools` by the view (A7). Tests: `tests/real-path.test.mjs`
+  with real symlinks (junctions on Windows), skipped where refused.
+
+Deviations: no per-turn cache (one `realpath` per placement); a root whose
+real path cannot be read falls back to spelling without a note on the card,
+since `getVaultPath` already throws for a non-local vault and a local root
+that fails `realpath` is an I/O error, not a mode to explain.
 
 ## Independent review
 
@@ -67,4 +77,8 @@ Pending.
 
 ## Outcome
 
-Pending.
+- [x] AC-1: `placeInVault` with `realPathOf`, used by `view.vaultRelative` and `TabEditTracker.resolve`; test "spelled inside the vault but linked out of it".
+- [x] AC-2: `folderOutsideRealVault`, error `<folder> leads outside the vault`; test "a rename into a folder linked out of the vault names that folder".
+- [x] AC-3: test "a vault whose root is a link", reported resolved and as spelled.
+- [x] AC-4: falls back to spelling (tests "cannot be read"); the card note is not added (deviation above).
+- [x] AC-5: SECURITY.md, DES-004, DES-006 rewritten, and DES-001's layer table and A8; the 1.0.0 known issue stays in that release's notes, the Unreleased notes state the fix.

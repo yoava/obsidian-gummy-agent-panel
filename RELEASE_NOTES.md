@@ -4,6 +4,12 @@
 
 ### For users
 
+- **Folders linked out of the vault count as outside.** Edit cards, the
+  change list and the restore dialog judge a path by its real location, so
+  an edit into a folder symlinked or junctioned out of the vault is marked
+  outside it, and `obsidian_rename` refuses to move a note there, naming the
+  folder. A vault whose root is itself a link still places its own files.
+  Where a real path cannot be read, the spelling decides as before.
 - **WSL edits show as vault paths.** Under a WSL profile on Windows, a path the
   CLI reports as `/mnt/<drive>/...` is mapped to its drive before the vault
   check, so edit cards and the change list show `Notes/a.md` for a vault

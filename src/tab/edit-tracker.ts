@@ -17,6 +17,8 @@ export interface EditVault {
 	root: () => string;
 	/** Whether the tab's session runs in WSL, so the CLI reports `/mnt/<drive>/...` paths. */
 	useWsl: () => boolean;
+	/** A path's real form (`realPathOf`), so a folder linked out of the vault is outside it. */
+	real?: (path: string) => string | null;
 }
 
 /** An `assistant` or `user` stream message, from the main agent or a subagent. */
@@ -60,7 +62,7 @@ export class TabEditTracker extends Events {
 
 	/** Vault-relative form of a path the CLI reported, or null outside the vault. */
 	resolve(reported: string): string | null {
-		return placeInVault(reported, () => this.vault.root(), process.platform, this.vault.useWsl());
+		return placeInVault(reported, () => this.vault.root(), process.platform, this.vault.useWsl(), this.vault.real);
 	}
 
 	/** File contents, or null when it does not exist or cannot be read. */

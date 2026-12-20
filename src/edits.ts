@@ -305,25 +305,82 @@ export function wslMountToWindows(path: string): string | null {
  * A placed segment Windows would read differently from WSL (a trailing space
  * or dot, a `:` stream) is outside too. Elsewhere a path is placed only when
  * the vault's root is spelled the same way.
+ *
+ * With `real` (`realPathOf`), links and junctions decide too (PRD-002.R6): a
+ * path spelled inside is outside when its real path leaves the root's real
+ * path, and an absolute path spelled outside is placed when its real path is
+ * inside (a vault whose root is a link, reported resolved). Where a real path
+ * cannot be read, the spelling decides.
  */
 export function placeInVault(
 	reported: string,
 	root: () => string,
 	platform: string = process.platform,
-	useWsl = false
+	useWsl = false,
+	real?: (path: string) => string | null
 ): string | null {
 	try {
-		if (!useWsl || platform !== "win32")
-			return vaultRelativePath(reported, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
-		const mapped = wslMountToWindows(reported);
+		const vaultRoot = root();
+		const place = (path: string) =>
+			vaultRelativePath(path, vaultRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
 		let placed: string | null;
-		if (mapped !== null) placed = vaultRelativePath(mapped, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
+		let absolute: string | null = reported;
+		if (!useWsl || platform !== "win32") placed = place(reported);
 		else {
-			const posix = resolvePath(reported, false);
-			placed = posix !== null && posix.anchor === "" && posix.segments.length > 0 ? posix.segments.join("/") : null;
+			absolute = wslMountToWindows(reported);
+			if (absolute !== null) placed = place(absolute);
+			else {
+				const posix = resolvePath(reported, false);
+				placed = posix !== null && posix.anchor === "" && posix.segments.length > 0 ? posix.segments.join("/") : null;
+			}
+			if (placed !== null && placed.split("/").some((segment) => /[ .]$|:/.test(segment))) return null;
 		}
-		return placed !== null && placed.split("/").some((segment) => /[ .]$|:/.test(segment)) ? null : placed;
+		return real ? placeByRealPath(placed, absolute, vaultRoot, real, platform) : placed;
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The folder of a vault-relative rename target (`Notes/sub` of
+ * `Notes/sub/a.md`) when its real path lies outside the vault root's real
+ * path, a folder linked or junctioned out of the vault (PRD-004.R7); null
+ * inside, at the root, or when a real path cannot be read.
+ */
+export function folderOutsideRealVault(
+	target: string,
+	vaultRoot: string,
+	real: (path: string) => string | null,
+	platform: string = process.platform
+): string | null {
+	const cut = target.lastIndexOf("/");
+	if (cut <= 0) return null;
+	const folder = target.slice(0, cut);
+	const realRoot = real(vaultRoot);
+	const realFolder = real(`${vaultRoot.replace(/[\\/]+$/, "")}/${folder}`);
+	if (realRoot === null || realFolder === null) return null;
+	// A child name, so a folder linked to the root itself counts as inside.
+	const inside = vaultRelativePath(`${realFolder}/x`, realRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
+	return inside === null ? folder : null;
+}
+
+/** `placeInVault`'s check of a spelled placement against real paths. */
+function placeByRealPath(
+	placed: string | null,
+	absolute: string | null,
+	vaultRoot: string,
+	real: (path: string) => string | null,
+	platform: string
+): string | null {
+	const realRoot = real(vaultRoot);
+	if (realRoot === null) return placed;
+	const inRealRoot = (path: string) =>
+		vaultRelativePath(path, realRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
+	if (placed !== null) {
+		const target = real(`${vaultRoot.replace(/[\\/]+$/, "")}/${placed}`);
+		return target === null || inRealRoot(target) !== null ? placed : null;
+	}
+	if (absolute === null || resolvePath(absolute, /^([A-Za-z]:|\\\\|\/\/)/.test(absolute))?.anchor === "") return null;
+	const target = real(absolute);
+	return target === null ? null : inRealRoot(target);
 }

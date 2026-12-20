@@ -127,7 +127,7 @@ AgentPanelView
 | 5 Composition | `main` | every layer below |
 | 4 Panel UI | `view`, `settings`, `src/tab/*`, `src/ui/*` | layers 1 to 3, `obsidian`; `main` as a type only |
 | 3 Obsidian services and widgets | `history`, `export`, `mcp/vault-tools`, `diffview`, `confirm-modal`, `report-view`, `suggest`, `local-store`, `icon`, `context-builder`, `theme-scope`, `fonts` | layers 1 and 2, `obsidian` |
-| 2 Process and launch | `session`, `protocol/client`, `cli`, `cli-args`, `bash` | layer 1, Node builtins |
+| 2 Process and launch | `session`, `protocol/client`, `cli`, `cli-args`, `bash`, `real-path` | layer 1, Node builtins |
 | 1 Pure logic | `src/state/*`, `protocol/types`, `settings-core`, `models`, `commands`, `conversation-list`, `history-core`, `history-file`, `history-notice`, `tabs-layout`, `diff`, `edits`, `tool-labels`, `inert-markdown`, `transcript-markdown`, `restore`, `mcp/server`, `mcp/query`, `timers`, `save-queue`, `mcp/replies`, `usage-core`, `attachments`, `mcp/paths`, `edit-tracker`, `json`, `context-format` | layer 1 |
 
 Layers 1 and 2 never import `obsidian`; their logic is tested in plain Node. The `src/state/`, `src/tab/` and `src/ui/` modules, `context-builder` and `theme-scope` are [ADR-016](../../current/adr/ADR-016-panel-ui-architecture.md)'s; [DES-003](DES-003-panel-ui.md#modules) lists them.
@@ -157,6 +157,7 @@ Module names omit `src/` and `.ts`.
 | `protocol/client` | 2 | `ClaudeClient`, Claude Code's `AgentClient`: spawn the CLI, frame NDJSON, run the control protocol in both directions; `cliSpawnSpec` |
 | `cli` | 2 | Find the `claude` executable |
 | `cli-args` | 2 | A profile's launch arguments and the refusals that guard them |
+| `real-path` | 2 | A path's real form, links and junctions followed, for the vault bounds |
 | `bash` | 2 | The `!` shell escape: invocation shape, run, format |
 | `protocol/agent-client` | types only | The session-facing contract of an agent process (`AgentClient`: readiness, turn outcome and approval decisions typed) and its capability set (ADR-020) |
 | `protocol/types` | 1 | Original wire-protocol types; `isCliId`, the id grammar: a session or message id is sent only as a lowercase UUID (ADR-018 Decision 1); `AGENT_CAPABILITIES`, each agent's capabilities (ADR-020) |
@@ -389,7 +390,7 @@ The Check column names what checks each rule: `tests/architecture.test.mjs` ([AD
 | A5 | `protocol/*` imports only `protocol/*`, `timers`, `json` and `node:child_process` | architecture test |
 | A6 | `session` imports only `protocol/*` | architecture test |
 | A7 | `mcp/server`, `mcp/query`, `mcp/replies` and `mcp/paths` import nothing; `mcp/vault-tools` imports only `mcp/*` and `obsidian` | architecture test |
-| A8 | `node:child_process` is imported only by `protocol/client`, `bash` and `cli`; `node:fs`, `node:os`, `node:path` only by `cli` | architecture test |
+| A8 | `node:child_process` is imported only by `protocol/client`, `bash` and `cli`; `node:fs`, `node:os`, `node:path` only by `cli`, and `node:fs` by `real-path` | architecture test |
 | A9 | No network API anywhere in `src/`: `node:http`, `node:https`, `node:net`, `node:tls`, `node:dgram`, `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, Obsidian's `requestUrl`, `request`, `ajax` and `ajaxPromise`, Electron's `net` | architecture test (U6) |
 | A10 | No `innerHTML`, `outerHTML`, `eval` or `Function` in `src/` | `npm run lint` |
 | A11 | `package.json`'s `dependencies` are the admitted ones, keyed by ADR in the architecture test (ADR-017: `@fontsource-variable/geist` and `geist-mono` 5.3.0); the bundle's externals are the Obsidian-provided modules and Node builtins; the only package inputs are the two latin `.woff2` files, imported by `fonts` | architecture test |

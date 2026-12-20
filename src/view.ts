@@ -44,7 +44,8 @@ import type { AgentReady, AgentSignal } from "./protocol/agent-client";
 import type { StreamMessage } from "./protocol/types";
 import type AgentPanelPlugin from "./main";
 import { ContextBuilder } from "./context-builder";
-import { namesIgnoreCase, placeInVault, sameIgnoringCase } from "./edits";
+import { folderOutsideRealVault, namesIgnoreCase, placeInVault, sameIgnoringCase } from "./edits";
+import { realPathOf } from "./real-path";
 import { ChatTab } from "./tab/chat-tab";
 import { PanelCommands } from "./tab/panel-commands";
 import { ClearFlow } from "./tab/clear-flow";
@@ -603,6 +604,7 @@ export class AgentPanelView extends ItemView {
 			adapter: this.app.vault.adapter,
 			root: () => this.plugin.getVaultPath(),
 			useWsl: () => this.tabUsesWsl(tab),
+			real: realPathOf,
 		});
 		const flow = new PermissionFlow({ tab: chat, edits });
 		const clear = new ClearFlow({
@@ -1562,7 +1564,8 @@ export class AgentPanelView extends ItemView {
 			createVaultTools(
 				this.app,
 				() => this.context.lastEditorView,
-				namesIgnoreCase(process.platform) ? sameIgnoringCase : null
+				namesIgnoreCase(process.platform) ? sameIgnoringCase : null,
+				(target) => this.folderOutsideVault(target)
 			)
 		);
 		return this.obsidianMcp;
@@ -1830,9 +1833,22 @@ export class AgentPanelView extends ItemView {
 		return renderMarkdown(this.app, markdown, el, owner, () => this.tabs.includes(tab) && tab.renderer === renderer);
 	}
 
+	/**
+	 * The folder of a vault-relative rename target when its real path leaves the
+	 * vault's (a symlink or junction out of it), else null; null too when a real
+	 * path cannot be read, so the spelling decides (PRD-004.R7).
+	 */
+	private folderOutsideVault(target: string): string | null {
+		try {
+			return folderOutsideRealVault(target, this.plugin.getVaultPath(), realPathOf);
+		} catch {
+			return null;
+		}
+	}
+
 	/** A path a tool call reported, relative to the vault; null outside it or when the vault has no local path. */
 	private vaultRelative(reported: string, tab: PanelTab): string | null {
-		return placeInVault(reported, () => this.plugin.getVaultPath(), process.platform, this.tabUsesWsl(tab));
+		return placeInVault(reported, () => this.plugin.getVaultPath(), process.platform, this.tabUsesWsl(tab), realPathOf);
 	}
 
 	/**

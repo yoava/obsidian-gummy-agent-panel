@@ -99,7 +99,9 @@ export function createVaultTools(
 	app: App,
 	lastEditor: () => MarkdownView | null,
 	/** Two vault paths equal as the file system compares them ignoring case, or null where it does not. */
-	sameNameIgnoringCase: ((a: string, b: string) => boolean) | null
+	sameNameIgnoringCase: ((a: string, b: string) => boolean) | null,
+	/** A rename target's folder when its real path lies outside the vault (a link out of it), else null. */
+	folderOutsideVault: (target: string) => string | null = () => null
 ): McpTool[] {
 	return [
 		{
@@ -315,6 +317,9 @@ export function createVaultTools(
 
 				const target = normalizePath(renameTargetPath(newPath.value));
 				if (target === file.path) return textResult(`${file.path} is already there.`);
+				const outside = folderOutsideVault(target);
+				if (outside !== null)
+					return errorResult(`${outside} leads outside the vault (a symlink or junction) - pick a folder inside it.`);
 				// The vault index is the source of truth; where the file system folds case
 				// (macOS, Windows) a note differing only by case counts as the target.
 				const taken = app.vault.getAbstractFileByPath(target)

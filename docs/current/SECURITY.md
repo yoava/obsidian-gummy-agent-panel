@@ -86,8 +86,9 @@ and every one of these except the clipboard depends on it.
   profile, set inside the distro or named in `WSLENV`).
   *Restore files* asks the CLI for a dry run, names every file in a
   confirmation (marking those outside the vault), then has the CLI write them
-  back. Inside or outside is judged by path spelling, so a folder symlinked
-  into the vault counts as inside, and under a WSL profile a `/mnt/<drive>/`
+  back. Inside or outside is judged by real path, so a folder symlinked or
+  junctioned out of the vault is outside (by spelling only where a real path
+  cannot be read), and under a WSL profile a `/mnt/<drive>/`
   path is read as that Windows drive even where the distro mounts drives
   elsewhere or not at all; it also undoes later turns' tracked edits and deletes tracked files
   created since, outright rather than to trash. Subagent edits (other than a
@@ -202,8 +203,9 @@ and every one of these except the clipboard depends on it.
   with a character Obsidian forbids (`* " < > : | ?`; on NTFS a `:` addresses
   a stream the vault never lists)
   ([DES-006](design/DES-006-vault-tools.md), steps 1 and 2). It
-  does not stop a target inside a symlinked or junctioned folder, or a non-dot
-  name that another tool loads or runs: `CLAUDE.md`, `CLAUDE.local.md` or
+  refuses a target whose folder's real path leaves the vault (a symlink or
+  junction out of it), but does not stop a non-dot name that another tool
+  loads or runs: `CLAUDE.md`, `CLAUDE.local.md` or
   `AGENTS.md` at the root or in a folder, a tool config such as `lefthook.yml`,
   or a new extension (`x.md` to `x.cmd`). The whole server can be turned off in
   settings; on Claude Code older than 2.1.210 it is silently unavailable.
