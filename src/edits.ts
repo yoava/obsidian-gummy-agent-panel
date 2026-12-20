@@ -309,8 +309,9 @@ export function wslMountToWindows(path: string): string | null {
  * With `real` (`realPathOf`), links and junctions decide too (PRD-002.R6): a
  * path spelled inside is outside when its real path leaves the root's real
  * path, and an absolute path spelled outside is placed when its real path is
- * inside (a vault whose root is a link, reported resolved). Where a real path
- * cannot be read, the spelling decides.
+ * inside (a vault whose root is a link, reported resolved). Where the root's
+ * real path cannot be read, the spelling decides; where only the target's
+ * cannot (a dangling link), it is outside.
  */
 export function placeInVault(
 	reported: string,
@@ -323,19 +324,27 @@ export function placeInVault(
 		const vaultRoot = root();
 		const place = (path: string) =>
 			vaultRelativePath(path, vaultRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
+		const wsl = useWsl && platform === "win32";
 		let placed: string | null;
-		let absolute: string | null = reported;
-		if (!useWsl || platform !== "win32") placed = place(reported);
-		else {
-			absolute = wslMountToWindows(reported);
-			if (absolute !== null) placed = place(absolute);
+		// The path as the OS would open it, before any textual `..` folding.
+		let opened: string | null;
+		if (!wsl) {
+			placed = place(reported);
+			const spelled = resolvePath(reported, /^([A-Za-z]:|\\\\|\/\/)/.test(vaultRoot));
+			opened = spelled === null ? null : spelled.anchor === "" ? `${vaultRoot.replace(/[\\/]+$/, "")}/${reported}` : reported;
+		} else {
+			const mapped = wslMountToWindows(reported);
+			if (mapped !== null) placed = place(mapped);
 			else {
 				const posix = resolvePath(reported, false);
 				placed = posix !== null && posix.anchor === "" && posix.segments.length > 0 ? posix.segments.join("/") : null;
 			}
-			if (placed !== null && placed.split("/").some((segment) => /[ .]$|:/.test(segment))) return null;
+			// WSL folds `..` before the mapping, so only a path without one is opened as mapped.
+			opened = reported.split("/").includes("..") ? null : (mapped ?? (placed === null ? null : `${vaultRoot.replace(/[\\/]+$/, "")}/${placed}`));
 		}
-		return real ? placeByRealPath(placed, absolute, vaultRoot, real, platform) : placed;
+		const result = real ? placeByRealPath(placed, opened, vaultRoot, real, platform) : placed;
+		// Under WSL a name Windows reads differently (trailing space or dot, a `:` stream) is outside.
+		return wsl && result !== null && result.split("/").some((segment) => /[ .]$|:/.test(segment)) ? null : result;
 	} catch {
 		return null;
 	}
@@ -344,8 +353,9 @@ export function placeInVault(
 /**
  * The folder of a vault-relative rename target (`Notes/sub` of
  * `Notes/sub/a.md`) when its real path lies outside the vault root's real
- * path, a folder linked or junctioned out of the vault (PRD-004.R7); null
- * inside, at the root, or when a real path cannot be read.
+ * path, a folder linked or junctioned out of the vault (PRD-004.R7), or whose
+ * real path cannot be read while the root's can; null inside, at the root, or
+ * when the root's real path cannot be read.
  */
 export function folderOutsideRealVault(
 	target: string,
@@ -357,30 +367,33 @@ export function folderOutsideRealVault(
 	if (cut <= 0) return null;
 	const folder = target.slice(0, cut);
 	const realRoot = real(vaultRoot);
+	if (realRoot === null) return null;
 	const realFolder = real(`${vaultRoot.replace(/[\\/]+$/, "")}/${folder}`);
-	if (realRoot === null || realFolder === null) return null;
+	if (realFolder === null) return folder;
 	// A child name, so a folder linked to the root itself counts as inside.
 	const inside = vaultRelativePath(`${realFolder}/x`, realRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
 	return inside === null ? folder : null;
 }
 
-/** `placeInVault`'s check of a spelled placement against real paths. */
+/**
+ * `placeInVault`'s check against real paths: `opened` (the path as the OS
+ * opens it, `..` unfolded) must resolve inside the root's real path. A path
+ * with `..` is placed by its real location, since a link before the `..`
+ * moves it; otherwise the spelled placement is kept.
+ */
 function placeByRealPath(
 	placed: string | null,
-	absolute: string | null,
+	opened: string | null,
 	vaultRoot: string,
 	real: (path: string) => string | null,
 	platform: string
 ): string | null {
 	const realRoot = real(vaultRoot);
 	if (realRoot === null) return placed;
-	const inRealRoot = (path: string) =>
-		vaultRelativePath(path, realRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
-	if (placed !== null) {
-		const target = real(`${vaultRoot.replace(/[\\/]+$/, "")}/${placed}`);
-		return target === null || inRealRoot(target) !== null ? placed : null;
-	}
-	if (absolute === null || resolvePath(absolute, /^([A-Za-z]:|\\\\|\/\/)/.test(absolute))?.anchor === "") return null;
-	const target = real(absolute);
-	return target === null ? null : inRealRoot(target);
+	if (opened === null) return null;
+	const target = real(opened);
+	if (target === null) return null;
+	const inside = vaultRelativePath(target, realRoot, namesIgnoreCase(platform), namesIgnoreForm(platform));
+	if (inside === null) return null;
+	return placed !== null && !opened.split(/[\\/]/).includes("..") ? placed : inside;
 }

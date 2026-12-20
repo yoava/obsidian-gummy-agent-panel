@@ -18,6 +18,7 @@ function fixture(t) {
 	writeFileSync(path.join(vault, "Notes", "a.md"), "a");
 	writeFileSync(path.join(outside, "b.md"), "b");
 	try {
+		symlinkSync(path.join(outside, "gone"), path.join(vault, "Dangling"), "junction");
 		symlinkSync(outside, path.join(vault, "Linked"), "junction");
 		symlinkSync(path.join(vault, "Notes"), path.join(vault, "Alias"), "junction");
 		symlinkSync(vault, path.join(base, "vault-link"), "junction");
@@ -75,5 +76,42 @@ test("PRD-004.R7: a rename into a folder linked out of the vault names that fold
 	assert.equal(folderOutsideRealVault("Alias/c.md", f.vault, realPathOf, platform), null);
 	assert.equal(folderOutsideRealVault("top.md", f.vault, realPathOf, platform), null, "the root");
 	assert.equal(folderOutsideRealVault("Notes/a.md", path.join(f.base, "vault-link"), realPathOf, platform), null, "a linked root");
-	assert.equal(folderOutsideRealVault("Linked/b.md", f.vault, () => null, platform), null, "unreadable: the spelling decides");
+	assert.equal(folderOutsideRealVault("Linked/b.md", f.vault, () => null, platform), null, "root unreadable: the spelling decides");
+});
+
+test("PRD-002.R6: a dangling link inside the vault is outside, since a write would follow it out", (t) => {
+	const f = fixture(t);
+	if (!f) return;
+	assert.equal(realPathOf(path.join(f.vault, "Dangling")), null);
+	assert.equal(realPathOf(path.join(f.vault, "Dangling", "c.md")), null);
+	const root = () => f.vault;
+	assert.equal(placeInVault(path.join(f.vault, "Dangling"), root, platform, false, realPathOf), null);
+	assert.equal(placeInVault(path.join(f.vault, "Dangling", "c.md"), root, platform, false, realPathOf), null);
+	assert.equal(folderOutsideRealVault("Dangling/c.md", f.vault, realPathOf, platform), "Dangling", "refused, not left to the spelling");
+});
+
+test("PRD-002.R6: a target whose real path cannot be read is outside when the root's can be", () => {
+	const real = (p) => (p === "/home/me/vault" ? "/home/me/vault" : null);
+	assert.equal(placeInVault("/home/me/vault/a.md", () => "/home/me/vault", "linux", false, real), null);
+	assert.equal(folderOutsideRealVault("Notes/a.md", "/home/me/vault", real, "linux"), "Notes");
+});
+
+test("PRD-002.R6: a .. after a link is placed where the OS opens it, not where the spelling folds it", (t) => {
+	const f = fixture(t);
+	if (!f) return;
+	writeFileSync(path.join(f.vault, "secret.md"), "s");
+	const root = () => f.vault;
+	// Linked/.. is the outside folder's parent, not the vault.
+	assert.equal(placeInVault(`${f.vault}/Linked/../secret.md`, root, platform, false, realPathOf), null);
+	assert.equal(placeInVault(`${f.vault}/Alias/../a.md`, root, platform, false, realPathOf), "a.md", "Alias is Notes, so .. is the vault");
+	assert.equal(placeInVault("Linked/../secret.md", root, platform, false, realPathOf), null, "relative, too");
+	assert.equal(placeInVault("Notes/a.md", root, platform, false, realPathOf), "Notes/a.md");
+});
+
+test("PRD-002.R6: under WSL a path with .. is never opened through the mapping when real paths decide", () => {
+	const real = (p) => p.replace(/\\/g, "/");
+	const root = () => "C:\\vault";
+	assert.equal(placeInVault("/mnt/c/vault/Linked/../secret.md", root, "win32", true, real), null);
+	assert.equal(placeInVault("/mnt/c/vault/Notes/a.md", root, "win32", true, real), "Notes/a.md");
+	assert.equal(placeInVault("/mnt/c/vault/a.md ", root, "win32", true, real), null, "the trailing-space rule holds with real paths");
 });

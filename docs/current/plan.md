@@ -177,6 +177,12 @@ In order; each is its own change with its own tasks and commits:
       exported transcript: `record` in `src/tab/shell-escape.ts` stores no
       `error`, so a reopened card shows a generic failure (Codex review of
       r11).
+    - PRD-002.R6: real paths are read twice per placement with no cache,
+      which blocks rendering per card on a slow network volume; cache the
+      root's real path (task 142 review).
+    - PRD-002.R6: on a Windows volume with no drive letter `realpath` returns
+      `\\?\Volume{...}`, which the resolver refuses, so every path shows
+      outside and every subfolder rename is refused (task 142 review).
   - Code gaps against the accepted designs (no user-visible defect yet):
     - Path segments are split twice, by `resolvePath` (`src/edits.ts`) and
       `pathSegments` (`src/mcp/paths.ts`), on purpose: a rename target passes

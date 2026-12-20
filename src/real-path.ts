@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 
 /** A path's real form, links and junctions followed, or null when it cannot be read. */
 export type RealPath = (path: string) => string | null;
@@ -8,8 +8,9 @@ export type RealPath = (path: string) => string | null;
  * (`fs.realpath.native`), the one place the panel reads real paths
  * (PRD-002.R6, PRD-004.R7). A path that does not exist yet, such as a file an
  * edit creates, resolves its nearest existing ancestor and keeps the missing
- * names after it. Null when nothing up to the anchor resolves, or for a `.` or
- * `..` segment.
+ * names after it. Null when nothing up to the anchor resolves, for a `.` or
+ * `..` segment, and for a name that exists but does not resolve (a dangling
+ * or looping link, a folder it may not read): where that leads is unknown.
  */
 export function realPathOf(path: string): string | null {
 	const missing: string[] = [];
@@ -21,6 +22,9 @@ export function realPathOf(path: string): string | null {
 			const separator = real.includes("\\") ? "\\" : "/";
 			return [real.replace(/[\\/]+$/, ""), ...missing.reverse()].join(separator);
 		} catch {
+			// Only a name that is not there may be kept as written; a link whose
+			// target is missing is there, and the write would follow it.
+			if (lstatSync(current, { throwIfNoEntry: false }) !== undefined) return null;
 			const cut = Math.max(current.lastIndexOf("/"), current.lastIndexOf("\\"));
 			const name = current.slice(cut + 1);
 			if (cut < 0 || name === "" || name === "." || name === "..") return null;

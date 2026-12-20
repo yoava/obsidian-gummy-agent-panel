@@ -73,12 +73,18 @@ that fails `realpath` is an I/O error, not a mode to explain.
 
 ## Independent review
 
-Pending.
+Fable, 2026-12-20, on 7733dae: Fail. Blockers: a dangling link inside the
+vault (target missing) was placed inside on Linux and Windows, since every
+`realpath` error climbed and kept the name; the catch was fail-open for
+ELOOP, EACCES and WSL links win32 cannot follow. Should-fix: `..` after a
+link was folded before `realpath`; DES-006 still denied the check; AC-4's
+card note; optional injections failing open; no Linux or Windows run. Fixed
+in the next commit; recheck pending.
 
 ## Outcome
 
 - [x] AC-1: `placeInVault` with `realPathOf`, used by `view.vaultRelative` and `TabEditTracker.resolve`; test "spelled inside the vault but linked out of it".
 - [x] AC-2: `folderOutsideRealVault`, error `<folder> leads outside the vault`; test "a rename into a folder linked out of the vault names that folder".
 - [x] AC-3: test "a vault whose root is a link", reported resolved and as spelled.
-- [x] AC-4: falls back to spelling (tests "cannot be read"); the card note is not added (deviation above).
+- [ ] AC-4: falls back to spelling (tests "cannot be read"); the card note is not added (deviation above), so the item waits for the owner to keep or drop it.
 - [x] AC-5: SECURITY.md, DES-004, DES-006 rewritten, and DES-001's layer table and A8; the 1.0.0 known issue stays in that release's notes, the Unreleased notes state the fix.

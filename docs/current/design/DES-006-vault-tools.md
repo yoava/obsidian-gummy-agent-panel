@@ -241,7 +241,7 @@ The user-facing threat model is [SECURITY.md](../../current/SECURITY.md).
 - Consent comes only from Claude Code's permission request. Under Bypass or an allow rule the writing tools run with no card; Auto-approve answers them unless the CLI flags the call.
 - Writes by `obsidian_rename` and `obsidian_properties` are not covered by the CLI's file checkpoints, diffed or listed as changes; Restore files does not undo them (DES-004).
 - The card names the note in `path`, the one the tool acts on.
-- `obsidian_rename` cannot move a file outside the vault, into the config folder or to a hidden name (steps 1 and 2); the card shows the target before approval. It does not stop a symlinked or junctioned folder, or a non-dot name another tool loads or runs (`CLAUDE.md`, `AGENTS.md`, tool configs, a new extension such as `x.cmd`); SECURITY.md names them and the backlog tracks them.
+- `obsidian_rename` cannot move a file outside the vault, into the config folder or to a hidden name (steps 1 and 2); the card shows the target before approval. A target folder whose real path leaves the vault (a symlink or junction out of it, or a link that cannot be followed) is refused (step 3); a note moved out of a linked-out folder and hard links are not detected. It does not stop a non-dot name another tool loads or runs (`CLAUDE.md`, `AGENTS.md`, tool configs, a new extension such as `x.cmd`); SECURITY.md names them and the backlog tracks them.
 - The `enableObsidianMcp` toggle is device-local by default (DES-005).
 
 ## Rollout and rollback

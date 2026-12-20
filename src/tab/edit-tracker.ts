@@ -18,7 +18,7 @@ export interface EditVault {
 	/** Whether the tab's session runs in WSL, so the CLI reports `/mnt/<drive>/...` paths. */
 	useWsl: () => boolean;
 	/** A path's real form (`realPathOf`), so a folder linked out of the vault is outside it. */
-	real?: (path: string) => string | null;
+	real: (path: string) => string | null;
 }
 
 /** An `assistant` or `user` stream message, from the main agent or a subagent. */

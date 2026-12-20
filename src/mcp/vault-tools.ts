@@ -101,7 +101,7 @@ export function createVaultTools(
 	/** Two vault paths equal as the file system compares them ignoring case, or null where it does not. */
 	sameNameIgnoringCase: ((a: string, b: string) => boolean) | null,
 	/** A rename target's folder when its real path lies outside the vault (a link out of it), else null. */
-	folderOutsideVault: (target: string) => string | null = () => null
+	folderOutsideVault: (target: string) => string | null
 ): McpTool[] {
 	return [
 		{
