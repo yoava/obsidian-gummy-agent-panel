@@ -62,7 +62,7 @@ form decides the separator rules in `vaultRelativePath`.
 
 ## Independent review
 
-Fable, 2026-12-20, on 6327f7f: Fail. Blocker: the mapping ran before `..` was resolved, so `/mnt/c/../../vault/secret.md` (the Linux `/vault`) was placed in a vault at `C:\vault`. Should-fix: the WSL flag came from the live profile, not the running session; non-default mounts read as drives (undocumented). Fixed in the follow-up commit; recheck pending.
+Fable, 2026-12-20, on 6327f7f: Fail. Blocker: the mapping ran before `..` was resolved, so `/mnt/c/../../vault/secret.md` (the Linux `/vault`) was placed in a vault at `C:\vault`. Should-fix: the WSL flag came from the live profile, not the running session; non-default mounts read as drives (undocumented). Fixed in 6cfd756. Recheck on 01e0f45: B1, S1 fixed; Fail on N1, the fallback re-reading a non-mapped path as Windows (`C:/vault/secret.md`, `x\\..\\b.md`, a UNC spelling placed in the vault). Fixed in the next commit: under WSL only a mapped or a POSIX-relative path is placed.
 
 ## Outcome
 

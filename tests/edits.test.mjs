@@ -364,6 +364,19 @@ test("PRD-002.R6: wslMountToWindows resolves the path as WSL does before mapping
 		assert.equal(wslMountToWindows(escape), null, escape);
 });
 
+test("PRD-002.R6: under a WSL profile a path is read as WSL reads it, never re-read as a Windows path", () => {
+	const root = () => "C:\\vault";
+	assert.equal(placeInVault("Notes/a.md", root, "win32", true), "Notes/a.md", "relative, as POSIX");
+	assert.equal(placeInVault("x\\..\\b.md", root, "win32", true), null, "a WSL name with backslashes");
+	assert.equal(placeInVault("C:/vault/secret.md", root, "win32", true), null, "relative in WSL");
+	assert.equal(placeInVault("C:\\vault\\secret.md", root, "win32", true), null);
+	assert.equal(placeInVault("//host/share/vault/a.md", () => "\\\\host\\share\\vault", "win32", true), null, "/host/share on the Linux disk");
+	assert.equal(placeInVault("/mnt/c/vault/a.md ", root, "win32", true), null, "Windows trims the space");
+	assert.equal(placeInVault("/mnt/c/vault/a.", root, "win32", true), null, "Windows trims the dot");
+	assert.equal(placeInVault("/mnt/c/vault/a.md:s", root, "win32", true), null, "a stream on Windows");
+	assert.equal(placeInVault("C:\\vault\\a.md", root, "win32", false), "a.md", "a native profile still reads Windows paths");
+});
+
 test("PRD-002.R6: a WSL path that leaves its mount is never placed in a Windows vault", () => {
 	const at = (root) => () => root;
 	assert.equal(placeInVault("/mnt/c/../../vault/secret.md", at("C:\\vault"), "win32", true), null, "/vault on the Linux disk");
@@ -393,5 +406,8 @@ test("PRD-002.R6: the /mnt mapping never applies to a native profile, macOS or L
 test("PRD-002.R6: a vault opened through //wsl.localhost/ is unchanged by the mapping", () => {
 	const root = () => "//wsl.localhost/Ubuntu/home/me/vault";
 	assert.equal(placeInVault("/mnt/c/Users/me/Vault/a.md", root, "win32", true), null);
-	assert.equal(placeInVault("//wsl.localhost/Ubuntu/home/me/vault/a.md", root, "win32", true), "a.md");
+	assert.equal(placeInVault("/home/me/vault/a.md", root, "win32", true), null, "the distro path, outside as before");
+	// In WSL this spelling is /wsl.localhost/... on the Linux disk, not the share.
+	assert.equal(placeInVault("//wsl.localhost/Ubuntu/home/me/vault/a.md", root, "win32", true), null);
+	assert.equal(placeInVault("//wsl.localhost/Ubuntu/home/me/vault/a.md", root, "win32", false), "a.md", "a native profile places the share");
 });

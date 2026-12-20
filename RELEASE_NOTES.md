@@ -9,7 +9,9 @@
   check, so edit cards, the change list and the restore dialog show
   `Notes/a.md` for a vault file, in either drive-letter case. The path is
   resolved as WSL resolves it first, so `..` cannot step out of the mount, and
-  the running session's launch decides, not a profile toggled since. Only the
+  the running session's launch decides, not a profile toggled since. A
+  drive or UNC spelling, or a name Windows reads differently (a trailing
+  space or dot, a `:`), is outside: in WSL it names another file. Only the
   default `/mnt` mount root is known: with automount off or a custom root,
   a `/mnt/c/...` path is still read as the Windows drive. Native profiles,
   macOS, Linux and `//wsl.localhost/` vaults are unchanged.

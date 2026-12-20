@@ -298,10 +298,13 @@ export function wslMountToWindows(path: string): string | null {
  * `vaultRelativePath` for the running platform, with the vault root read
  * lazily; null too when the root cannot be read (not a local file system),
  * since a caller showing a path must not be the thing that throws. With
- * `useWsl` on Windows, a path the CLI reports through a Windows mount in WSL
- * (`/mnt/c/...`) is mapped to its drive (`wslMountToWindows`) before the
- * comparison; elsewhere it is placed only when the vault's root is spelled the
- * same way.
+ * `useWsl` on Windows, the path is read as WSL reads it: one under a Windows
+ * mount (`/mnt/c/...`) is mapped to its drive (`wslMountToWindows`) before the
+ * comparison, a relative one is taken as POSIX, and any other (a drive or UNC
+ * spelling, a `\` in a name) is outside, since in WSL it names something else.
+ * A placed segment Windows would read differently from WSL (a trailing space
+ * or dot, a `:` stream) is outside too. Elsewhere a path is placed only when
+ * the vault's root is spelled the same way.
  */
 export function placeInVault(
 	reported: string,
@@ -310,8 +313,16 @@ export function placeInVault(
 	useWsl = false
 ): string | null {
 	try {
-		const path = useWsl && platform === "win32" ? (wslMountToWindows(reported) ?? reported) : reported;
-		return vaultRelativePath(path, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
+		if (!useWsl || platform !== "win32")
+			return vaultRelativePath(reported, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
+		const mapped = wslMountToWindows(reported);
+		let placed: string | null;
+		if (mapped !== null) placed = vaultRelativePath(mapped, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
+		else {
+			const posix = resolvePath(reported, false);
+			placed = posix !== null && posix.anchor === "" && posix.segments.length > 0 ? posix.segments.join("/") : null;
+		}
+		return placed !== null && placed.split("/").some((segment) => /[ .]$|:/.test(segment)) ? null : placed;
 	} catch {
 		return null;
 	}

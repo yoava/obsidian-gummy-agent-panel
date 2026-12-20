@@ -186,9 +186,15 @@ test("PRD-002.R16: Add output to chat says a run killed with no exit code failed
 });
 
 test("PRD-002.R16: a multi-line command is refused on native Windows, where cmd.exe would run only its first line", async () => {
-	for (const command of ["echo a\necho b", "echo a\r\ndel x"]) {
+	for (const command of ["echo a\necho b", "echo a\r\ndel x", "echo a\rdel x"]) {
 		const result = await runShellCommand(command, { cwd: ".", platform: "win32" });
 		assert.equal(result.code, null);
 		assert.match(result.error ?? "", /only the first line/);
 	}
+});
+
+test("PRD-002.R16: a WSL profile on Windows may send a multi-line command, which sh runs whole", () => {
+	const invocation = shellInvocation("echo a\necho b", { cwd: "C:\\vault", platform: "win32", useWsl: true });
+	assert.equal(invocation.command, "wsl.exe");
+	assert.equal(invocation.args.at(-1), "echo a\necho b");
 });
