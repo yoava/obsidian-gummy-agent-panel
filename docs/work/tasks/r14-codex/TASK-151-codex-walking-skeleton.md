@@ -163,6 +163,11 @@ No tracker is bound; slices land as separate commits trailed `Task: 151`.
   `conversation.agent`; `SessionLink.relaunch` and `adoptUndo` re-read
   `profileAgent`, so a profile whose agent changed under the same id never
   respawns with Claude flags.
+  From the Codex review of S1's last fix (session 01a28d6b-50ee): bound
+  the nesting `storedCopy` copies (20,000 nested arrays throw at startup;
+  a rejected value stays `"unknown"`, never dropped); refuse ambiguous
+  profile ids at selection and launch (pre-existing: two profiles with one
+  id launch the first).
 - Accepted risk: a build before 1.1.0 drops an unknown `agent`, so a Codex
   profile opened there after a downgrade runs as Claude Code; the `codex`
   binary refuses Claude's flags and exits (impact 2, probability 1).

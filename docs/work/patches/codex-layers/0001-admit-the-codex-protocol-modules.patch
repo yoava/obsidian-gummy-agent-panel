@@ -1,0 +1,56 @@
+--- a/tests/architecture.test.mjs
++++ b/tests/architecture.test.mjs
+@@ -21,9 +21,12 @@
+ 	"protocol/types", "settings-core", "models", "commands", "conversation-list", "history-core",
+ 	"history-file", "history-notice", "tabs-layout", "diff", "edits", "tool-labels", "inert-markdown",
+ 	"transcript-markdown", "restore", "mcp/server", "mcp/query", "timers", "save-queue", "mcp/replies",
+-	"usage-core", "attachments", "mcp/paths", "edit-tracker", "json", "context-format",
++	"usage-core", "attachments", "mcp/paths", "edit-tracker", "json", "context-format", "protocol/codex-types",
++	"protocol/lines",
+ ];
+-const LAYER_2 = ["session", "protocol/client", "cli", "cli-args", "bash"];
++const LAYER_2 = [
++	"session", "protocol/client", "protocol/codex-client", "protocol/process", "cli", "cli-args", "bash",
++];
+ const LAYER_3 = [
+ 	"history", "export", "mcp/vault-tools", "diffview", "confirm-modal", "report-view", "suggest",
+ 	"local-store", "icon", "context-builder", "theme-scope", "fonts",
+@@ -187,8 +190,8 @@
+ 				add(id, "A7: imports nothing", target);
+ 			if (id === "mcp/vault-tools" && !target.startsWith("mcp/") && target !== "obsidian")
+ 				add(id, "A7: vault-tools imports only mcp and obsidian", target);
+-			if (target === "node:child_process" && !["protocol/client", "bash", "cli"].includes(id))
+-				add(id, "A8: node:child_process only in protocol/client, bash and cli", target);
++			if (target === "node:child_process" && !["protocol/process", "bash", "cli"].includes(id))
++				add(id, "A8: node:child_process only in protocol/process, bash and cli", target);
+ 			if (["node:fs", "node:os", "node:path"].includes(target) && id !== "cli")
+ 				add(id, "A8: node:fs, node:os and node:path only in cli", target);
+ 			if (target.startsWith("node_modules/")) {
+@@ -522,6 +525,8 @@
+ 		["usage-core", new Set(["settings-core", "timers", "protocol/client"])],
+ 		["settings", new Set(["ui/header", "left-pad"])],
+ 		["protocol/client", new Set(["node:child_process", "node:readline"])],
++		["protocol/codex-client", new Set(["node:child_process"])],
++		["protocol/process", new Set(["node:child_process"])],
+ 		["session", new Set(["protocol/client", "timers"])],
+ 		["timers", new Set([])],
+ 		["mcp/query", new Set(["mcp/paths"])],
+@@ -549,6 +554,7 @@
+ 		"session: A6: session imports only protocol",
+ 		"mcp/query: A7: imports nothing",
+ 		"ui/shell: A8: node:fs, node:os and node:path only in cli",
++		"protocol/codex-client: A8: node:child_process only in protocol/process, bash and cli",
+ 		"settings: A11: externals are Obsidian's modules and Node builtins",
+ 		"suggest: A11: only fonts imports the admitted font files",
+ 		"ui/header: P5: exactly one importer",
+@@ -559,6 +565,10 @@
+ 	const cycle = found.find((v) => v.rule === "U7: no runtime import cycles");
+ 	assert.ok(cycle && cycle.detail.includes("models") && cycle.detail.includes("state/tab"), "the models and state/tab cycle");
+ 	assert.ok(!rules.has("ui/dom: P5: exactly one importer"), "ui/dom may have several importers");
++	assert.ok(
++		!rules.has("protocol/process: A8: node:child_process only in protocol/process, bash and cli"),
++		"protocol/process may spawn",
++	);
+ 	assert.ok(!rules.has("fonts: A11: only fonts imports the admitted font files"), "fonts imports the admitted files");
+ 	assert.ok(!rules.has("main: G2: only main imports usage-core"), "main builds the usage service");
+ });

@@ -49,7 +49,9 @@ gate below.
 
 Priorities (owner, 2026-12-17):
 
-- **P1: Codex support**, release 1.1.0.
+- **Done point: GA** (owner, 2026-12-20): 1.0.3, the stable release
+  on macOS, Linux and Windows desktop, shipped through the release
+  procedure. Codex support (1.1.0) waits in the backlog.
 - **P2: development on macOS.** Done: `make verify` passes on macOS
   since scaffold 2.8.4.
 
@@ -99,6 +101,14 @@ In order; each is its own change with its own tasks and commits:
 
 ## Backlog
 
+- Codex support, release 1.1.0 (PRD-006, ADR-020): TASK-151 slice S2,
+  the Codex client, with the owner patch
+  `docs/work/patches/codex-layers/` for the architecture test (needs his
+  yes) and the S2 follow-ups in the task file. Then the listing's Codex
+  description and screenshots.
+- Dependabot: seven open dependency PRs; each changes the protected
+  `package-lock.json`, so each needs the owner's yes and the dependency
+  screen. The eslint-plugin-obsidianmd 0.6.0 code fixes have landed.
 - Obsidian community-directory listing: entry `ai-agent-panel` serves
   1.0.0, but its reviews fail and new releases are held because the entry is
   tied to the archived repository; an admin has to link it to

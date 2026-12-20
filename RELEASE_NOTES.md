@@ -25,8 +25,8 @@
   Profiles and conversations store their agent, absent meaning Claude Code,
   which is never written, so existing files do not change. A profile naming
   an agent this version does not know is kept as stored and starts nothing.
-- **Priorities.** Codex support (1.1.0) is P1. `make verify` now passes
-  on macOS (P2, done).
+- **Priorities.** The done point is GA, 1.0.3; Codex support (1.1.0)
+  waits in the plan backlog. `make verify` now passes on macOS.
 - **README lockup in Fraunces.** The README's color and white lockups
   come from gummy-brand commit 79641fd; the plugin's icon is unchanged.
 - **Codex design approved.** PRD-006 and ADR-020, approved 2026-12-19,
