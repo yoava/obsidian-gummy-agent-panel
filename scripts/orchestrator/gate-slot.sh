@@ -26,7 +26,7 @@ c=1; [ "${AGENTIC_GATE_CLASS:-}" = landing ] && c=0
 T=$Q/$c-$(printf '%012d' "$(date +%s)")-$$
 pstart() { # pid: the process's start time, as heartbeat.sh reads it; empty once it is gone
   local s f; if s=$(cat "/proc/$1/stat" 2> /dev/null); then read -ra f <<< "${s##*) }"; echo "${f[19]:-}"
-  else ps -o lstart= -p "$1" 2> /dev/null | tr -s ' ' _; fi; }
+  else ps -o lstart= -p "$1" 2> /dev/null | awk '{ $1 = $1; gsub(/ /, "_"); print }'; fi; }
 g=$(git rev-parse --git-common-dir 2> /dev/null) && g=$(readlink -f -- "$g") || g=
 ticket() { printf '%s\n%s\n%s\n%s\n' "$(pwd -P)" "${AGENTIC_JOB:-}" "$(pstart $$)" "$g" > "$T.tmp" && mv "$T.tmp" "$T"; }
 ticket || { echo "gate-slot.sh: cannot write $T" >&2; exit 2; }

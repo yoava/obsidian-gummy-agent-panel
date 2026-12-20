@@ -25,8 +25,11 @@
   decisions ship in 1.1.0.
 - **Policy tests on macOS.** A child of a policy test no longer sets
   `RLIMIT_AS` on macOS, which refuses it and made 162 tests error; a
-  timeout now kills the child's whole process group. 19 macOS failures
-  remain (plan, P2).
+  timeout now kills the child's whole process group.
+- **ASDLC 2.8.6.** The scaffold moves from 2.8.3 to 2.8.6, one port per
+  release: the orchestrator scripts and policy tests run on macOS as on
+  Linux (no GNU-only `mv -T` or `stat -c`), the protected-path hook folds
+  case and matches by inode, and the settings deny forced worktree adds.
 - **Guards protected.** The protected-path hook now blocks file-tool edits
   to `tests/architecture.test.mjs` and `tests/styles.test.mjs`, the
   ADR-016 and ADR-017 guards the constitution already lists as protected.

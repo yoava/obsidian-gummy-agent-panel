@@ -9,6 +9,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -25,6 +26,9 @@ from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
+# The scripts resolve their paths, and macOS reaches its temporary folder through a link (/var -> /private/var):
+# temporary folders are made under the resolved path, so a path a test builds is the one a script prints.
+tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
 
 
 def load(name: str) -> ModuleType:
@@ -310,6 +314,8 @@ class ProtectedPathTests(unittest.TestCase):
                 with self.subTest(name=name):
                     self.assertTrue(protected.is_protected(name, ROOT), f"an agent may write {name}")
                     self.assertIn(name, governance.PROTECTED_REQUIRED)
+                    if (root / name).exists() and os.path.samefile(root / name, root / "Makefile"):
+                        self.skipTest(f"{name}: this file system ignores case (macOS), so {name} is the Makefile itself and cannot shadow it")
                     shadow = write(root, name, "verify:\n\t@echo agent\n")
                     self.assertEqual(
                         governance.check_makefile(root),
@@ -1110,10 +1116,50 @@ class OrchestratorTests(unittest.TestCase):
         self.assertIn("Prerequisites:", runbook)
         line = runbook.split("Prerequisites:", 1)[1].split("## Rules", 1)[0]
         scripts = "".join(path.read_text(encoding="utf-8") for path in sorted((SCRIPT_DIR / "orchestrator").glob("*.sh")))
-        for tool in ("jq", "flock", "stat", "readlink", "date", "timeout", "systemd-run", "systemctl"):
+        for tool in ("jq", "flock", "perl", "readlink", "date", "timeout", "systemd-run", "systemctl"):
             with self.subTest(tool=tool):
                 self.assertIn(tool + " ", scripts, "drop a tool no script calls from this test and the runbook")
                 self.assertIn(f"`{tool}`", line)
+
+    def test_orchestrator_scripts_use_no_gnu_only_flag(self) -> None:
+        # macOS has BSD tools, where each of these fails; the scripts use perl for stat, rename, mode copies and times.
+        arg = r"(?:(?!--\s)[^\s;&|]+\s+)*?"  # words of the same command before the flag, up to a --
+        flag = r"['\"]?-"  # an option, quoted or not
+        gnu_only = {  # name: pattern, lines it must catch, portable lines it must pass
+            "mv, cp or ln -T or -t": (rf"\b(?:mv|cp|ln)\s+{arg}(?:{flag}[A-Za-z]*[Tt]\b|--no-target-directory|--target-directory)",
+                                      ["mv -T a b", "mv -fT a b", 'mv "-T" a b', "mv -t dir a", "ln -s --no-target-directory a b"],
+                                      ["mv a b", "ln -sfn a b", "mv -- -t b"]),
+            "stat -c or a GNU long option": (rf"\bstat\s+{arg}(?:{flag}[A-Za-z]*c\b|--(?:format|printf|dereference)\b)",
+                                             ["stat -c %s f", "stat -L -c %d:%i f", "stat --format=%s f"],
+                                             ["perl -e '@s = lstat $f'", "st s f", "stat -- -c"]),
+            "--reference": (r"--reference\b", ["chmod --reference=a b", "touch --reference a b"], ["touch -r a b"]),
+            "date -d, a one-letter -I or %N": (
+                rf"\bdate\s+{arg}(?:{flag}[A-Za-z]*d\b|--date\b|--iso-8601|{flag}[A-Za-z]*I[a-z]\b|['\"]?\+[^\s;&|]*%[0-9]*N)",
+                ["date -d @1 +%H:%M", "date -ud @1", "date -Is", "date -uIs", "date --iso-8601=seconds", "date +%s%3N",
+                 'date "+%s%3N"'],
+                ["date -Iseconds", "date +%s", "date +%Y-%m-%dT%H:%M", "date -u +%F"]),
+            "find -printf": (r"\s-f?printf\b", ["find /proc -printf '%h '", "find . -fprintf x '%p'"], ["find . -print"]),
+            "sed -i without an attached suffix": (rf"\bsed\s+{arg}-[A-Za-z]*i(?=\s|$)", ["sed -i s/a/b/ f", "sed -i '' s/a/b/ f"],
+                                                  ["sed -i.bak s/a/b/ f", "sed -n p f"]),
+            "readlink -e or -m": (rf"\breadlink\s+{arg}-[A-Za-z]*[em][A-Za-z]*\b", ["readlink -e f", "readlink -ef f"],
+                                  ["readlink -f -- f", "readlink f"]),
+        }
+        for name, (pattern, caught, portable) in gnu_only.items():
+            for line in caught:
+                with self.subTest(rule=name, caught=line):
+                    self.assertRegex(line, pattern)
+            for line in portable:
+                with self.subTest(rule=name, portable=line):
+                    self.assertNotRegex(line, pattern)
+        self.assertRegex("mv \\\n  -T a b".replace("\\\n", " "), gnu_only["mv, cp or ln -T or -t"][0])
+        for path in sorted((SCRIPT_DIR / "orchestrator").glob("*.sh")):
+            # A continued line is read as one, so a flag after a backslash-newline is still seen.
+            for number, line in enumerate(path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines(), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                for name, (pattern, _, _) in gnu_only.items():
+                    with self.subTest(script=path.name, line=number):
+                        self.assertIsNone(re.search(pattern, line), f"{path.name}:{number}: {name} is GNU only")
 
     def test_liveness_files_match_their_manifest(self) -> None:
         self.assertEqual(governance.check_orchestrator(ROOT), [])
@@ -1475,6 +1521,26 @@ class OrchestratorTests(unittest.TestCase):
             beat.wait()
             live.unlink(missing_ok=True)
 
+    def test_heartbeat_counts_processes_only_where_ps_reads_sessions(self) -> None:
+        # BSD ps (macOS) has no sid or times field: the count reads ?, never a false 0.
+        with tempfile.TemporaryDirectory() as temp:
+            env = isolated(temp)
+            worktree = Path(temp) / "wt"
+            worktree.mkdir()
+            scripts = ROOT / "scripts/orchestrator"
+            with self.sleeping(cwd=worktree) as job:
+                added = self.run_script("heartbeat.sh", "add", "J", "shell", "-", str(worktree), "-", "-", str(job.pid), env=env)
+                self.assertEqual(added.returncode, 0, added.stderr)
+                with self.subTest(ps="sessions"):
+                    if not Path("/proc/self").is_dir():
+                        self.skipTest("no /proc (macOS): heartbeat.sh counts a job's processes on Linux only")
+                    self.assertRegex(self.sampled(scripts, env), r"(?m)^J shell .* procs=[1-9][0-9]* ")
+                real = shutil.which("ps")
+                write(Path(temp), "bsd/ps", f'#!/bin/sh\ncase "$*" in *sid=*) echo "ps: sid: keyword not found" >&2; exit 1 ;; esac\n'
+                      f'exec {real} "$@"\n').chmod(0o755)
+                bsd = {**env, "PATH": f"{Path(temp) / 'bsd'}:{env['PATH']}"}
+                self.assertRegex(self.sampled(scripts, bsd), r"(?m)^J shell .* procs=\? ")
+
     def test_heartbeat_matches_a_ticket_by_job_name_only_within_its_repository(self) -> None:
         # The queue is host-wide: another project's gate may carry the same job name.
         with tempfile.TemporaryDirectory() as temp:
@@ -1808,10 +1874,11 @@ class OrchestratorTests(unittest.TestCase):
             work, outside, state = base / "work", base / "outside", base / "state"
             work.mkdir()
             outside.mkdir()
-            real = shutil.which("stat")
-            # A stat that swaps the session folder for a symlink once init holds it, before the live note is written.
-            write(base, "swap/stat", f'#!/bin/sh\n{real} "$@"; rc=$?\n'
-                  f'if [ ! -e "{base}/swapped" ]; then touch "{base}/swapped"; mv "{work}/s" "{work}/s.moved"; ln -s "{outside}" "{work}/s"; fi\n'
+            real = shutil.which("perl")
+            # A perl that swaps the session folder for a symlink when init reads the identity of its Reports, once it
+            # holds the folder and before the live note is written.
+            write(base, "swap/perl", f'#!/bin/sh\n{real} "$@"; rc=$?\n'
+                  f'case " $* " in *" Reports "*) [ -e "{base}/swapped" ] || {{ touch "{base}/swapped"; mv "{work}/s" "{work}/s.moved"; ln -s "{outside}" "{work}/s"; }} ;; esac\n'
                   'exit $rc\n').chmod(0o755)
             env = isolated(temp, AGENTIC_WORKSPACE=str(work))
             env["PATH"] = f"{base / 'swap'}:{env['PATH']}"

@@ -50,13 +50,9 @@ gate below.
 Priorities (owner, 2026-12-17):
 
 - **P1: Codex support**, release 1.1.0.
-- **P2: development on macOS.** `make verify` passes only on Linux. The
-  `RLIMIT_AS` errors are fixed (the limit is skipped on macOS; the timeout
-  kills the child's process group). 19 policy tests still fail on macOS:
-  orchestrator scripts call GNU-only `mv -T` and `stat -c`, tests compare
-  paths without resolving macOS's `/private` temp symlink, and a failing
-  gate-slot ordering test leaves its waiters running (protected paths: a
-  patch for the owner's yes).
+- **P2: development on macOS.** Since scaffold 2.8.4 the policy tests
+  and `npm test` pass on macOS; `make verify` on macOS is the check that
+  closes this item.
 
 The built plugin already installs and runs on macOS, Linux and Windows; the
 bounds and platform fixes (item 5) are fixes, not a gate on new features.
