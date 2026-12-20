@@ -30,6 +30,8 @@
 
 ### For contributors
 
+- **Review nits in the backlog.** The `!` escape's WSL choice after a
+  mid-session profile toggle, and Windows device names under WSL.
 - **Directory lint rules.** `src/` is clean under eslint-plugin-obsidianmd
   0.6.0 as well as 0.4.2: UI labels in sentence case, `activeDocument` and
   `.instanceOf()` for popout windows. The custom-color placeholder now reads

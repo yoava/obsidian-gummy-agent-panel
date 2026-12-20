@@ -166,6 +166,12 @@ In order; each is its own change with its own tasks and commits:
       (`styles.css`) outranks TableBase's `.ms-table-hidden` rule; lower the
       panel's table selectors with `:where(...)` after checking Obsidian's
       own table styles do not then win.
+    - DES-004 `!` escape: it reads WSL from the live profile, so after a
+      profile's "Run via WSL" is toggled mid-session a `!` command runs in a
+      different environment than the session (review of task 143, nit).
+    - PRD-002.R6: under a WSL profile, `/mnt/c/vault/NUL` (and `CON`, `AUX`,
+      `COM1`) is placed as a vault name that Windows reads as a device; treat
+      reserved device names as outside (review of task 143, nit).
   - Code gaps against the accepted designs (no user-visible defect yet):
     - Path segments are split twice, by `resolvePath` (`src/edits.ts`) and
       `pathSegments` (`src/mcp/paths.ts`), on purpose: a rename target passes
