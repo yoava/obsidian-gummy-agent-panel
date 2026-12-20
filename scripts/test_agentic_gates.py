@@ -1635,6 +1635,58 @@ class OrchestratorTests(unittest.TestCase):
                             waiting.terminate()
                             waiting.wait(timeout=10)
 
+    def test_heartbeat_never_evaluates_a_ticket_name(self) -> None:
+        # Anyone who can write to the queue names its tickets: a name is data, never arithmetic or code.
+        with tempfile.TemporaryDirectory() as temp:
+            mark = Path(temp) / "ran"
+            env = isolated(temp, GATE_SLOTS="1", GATE_POLL="1", HB_MARK=str(mark))
+            scripts = self.repository(Path(temp) / "repo")
+            waiter = subprocess.Popen(["bash", "-c", "sleep 60; :", "gate-slot.sh"])
+            try:
+                for name in (f"0-1+HOME[$(touch $HB_MARK)]-{waiter.pid}", f"0-x[$(touch $HB_MARK)]-{waiter.pid}", f"0-HOME-{waiter.pid}"):
+                    write(Path(temp) / "locks/queue", name, "/wt\nG\n\n/repo/.git\n")
+                self.sampled(scripts, env)
+                self.assertFalse(mark.exists())
+            finally:
+                waiter.kill()
+                waiter.wait()
+
+    def test_heartbeat_never_evaluates_a_number_read_from_its_state(self) -> None:
+        # The run state folder may be writable by others: every number read back is digits or ignored, never code,
+        # and a leading zero (an octal error in $(( ))) never ends the daemon.
+        for value in ("HOME[$(touch $HB_MARK)]", "09"):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as temp:
+                mark = Path(temp) / "ran"
+                env = isolated(temp, HB_MARK=str(mark), HB_PING="1", HB_STALE="1", HB_UNACTED="1", HB_STALL="1", HB_LEASE="1")
+                state, worktree = Path(temp) / "state", Path(temp) / "wt"
+                worktree.mkdir()
+                for job, kind in (("A", "agent"), ("R", "reader")):
+                    added = self.run_script("heartbeat.sh", "add", job, kind, "-", str(worktree), "-", "1", env=env)
+                    self.assertEqual(added.returncode, 0)
+                rows = [row.split("\t") for row in text_of(state / "inflight.tsv").splitlines()]
+                (state / "inflight.tsv").write_text("".join("\t".join([*r[:5], value, r[6]]) + "\n" for r in rows), encoding="utf-8")
+                hb = state / "hb"
+                old = str(int(time.time()) - 86400)  # a valid, long-past act and prog: idle fires, and reads the payload
+                for job in ("A", "R"):
+                    for name in ("act", "prog"):
+                        write(hb, f"{job}.{name}", f"{old}\n")
+                    for name in ("qtotal", "qstart", "ev.idle", "ev.stuck", "quiet.idle"):
+                        write(hb, f"{job}.{name}", f"{value} {value}\n")
+                    write(hb, f"{job}.prev", f"- 0 {value} 0\n")  # read again: the first sample keeps act and prog
+                for name in ("lost", "stall", "watch.off"):
+                    write(hb, name, f"{value}\n")
+                write(state, "heartbeat.last", f"{value}\n")
+                with self.daemon(env) as beat:
+                    self.assertTrue(until(lambda: "R reader" in text_of(state / "liveness.txt")))
+                    self.assertTrue(until(lambda: (state / "watchdog.log").exists()))  # guard reached the alarm and stall
+                    time.sleep(2)
+                    self.assertIsNone(beat.poll())
+                write(state, "heartbeat.last", f"{value}\n")
+                for mode in ("watch", "status"):
+                    ran = self.run_script("heartbeat.sh", mode, env=env)
+                    self.assertNotIn("syntax error", ran.stderr)
+                self.assertFalse(mark.exists())
+
     def test_heartbeat_finds_a_gate_started_through_a_symlink_to_the_worktree(self) -> None:
         # add stores the worktree resolved, so the ticket must name the gate's directory resolved too.
         with tempfile.TemporaryDirectory() as temp:

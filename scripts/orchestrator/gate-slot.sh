@@ -36,7 +36,8 @@ live() { # ticket pid: the waiter runs: the pid has the start time on the ticket
   local s; s=$(sed -n 3p "$1" 2> /dev/null); if [ -n "$s" ]; then [ "$(pstart "$2")" = "$s" ]
   else case "$(ps -o args= -p "$2" 2> /dev/null)" in *gate-slot.sh*) ;; *) false ;; esac; fi; }
 first() { # the ticket that sorts first among those of live waiters; any other waiter's ticket is dropped
-  local LC_COLLATE=C t p; for t in "$Q"/[01]-*-*; do p=${t##*-}; case "$p" in "" | *[!0-9]*) continue ;; esac
+  local LC_COLLATE=C t p; for t in "$Q"/[01]-*-*; do [[ ${t##*/} =~ ^[01]-[0-9]{12}-([0-9]{1,10})$ ]] || continue
+    p=${BASH_REMATCH[1]}
     [ -f "$t" ] || continue; if live "$t" "$p"; then echo "$t"; return; fi; rm -f "$t"; done; }
 while :; do
   # A ticket another waiter dropped (it cannot see this pid: another PID namespace) or a cleanup removed is written
