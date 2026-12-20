@@ -324,6 +324,78 @@ class ProtectedPathTests(unittest.TestCase):
                     shadow.unlink()
         self.assertEqual(governance.check_makefile(ROOT), [])
 
+    def test_other_spellings_of_a_protected_path_are_protected(self) -> None:
+        # macOS and Windows ignore case, macOS the Unicode form, Windows trailing dots and spaces: each of these
+        # spellings writes a protected file there (security review of 2.8.3, 2026-12-16).
+        for name in (
+            "MAKEFILE", "GNUMakefile", "Makefile.", "Makefile ", "Scripts/new_gate.py", "docs/Current/Constitution.md",
+            ".GitHub/workflows/ci.yml", ".Claude/settings.json", ".AGENTIC/version", ".GIT/config", "D\u0065ny.toml",
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(protected.is_protected(name, ROOT), f"an agent may write {name}")
+        self.assertTrue(protected.needs_confirmation(".Claude/settings.local.json", ROOT))
+        self.assertTrue(protected.needs_confirmation("docs/Current/ADR/ADR-001-x.md", ROOT))
+        # The exception stays exact: where case counts, scripts/Readme.md is another file.
+        self.assertTrue(protected.is_protected("scripts/Readme.md", ROOT))
+        self.assertFalse(protected.is_protected("scripts/README.md", ROOT))
+        self.assertFalse(protected.is_protected("src/Main.py", ROOT))
+
+    def test_a_protected_file_under_another_name_is_protected(self) -> None:
+        # A hard link, or a name folding does not know (a Windows short name), reaches the file itself.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write(root, ".agentic/version", "2.8.5\n")
+            makefile = write(root, "Makefile", "verify:\n\nMakefile: ;\n")
+            write(root, "scripts/README.md", "notes\n")
+            plain = write(root, "src/plain.py", "")
+            gate = write(root, "scripts/check_x.py", "")
+            os.link(makefile, root / "src" / "linked")
+            os.link(gate, root / "src" / "gate.py")
+            self.assertTrue(protected.is_protected("src/linked", root))
+            # A link to a file inside a protected folder: neither name nor folder shows it, the link count does.
+            self.assertTrue(protected.is_protected("src/gate.py", root))
+            self.assertFalse(protected.is_protected("src/plain.py", root))
+            self.assertFalse(protected.is_protected("scripts/README.md", root))
+            # An exception's name does not open the file it links to.
+            (root / "scripts" / "README.md").unlink()
+            os.link(makefile, root / "scripts" / "README.md")
+            self.assertTrue(protected.is_protected("scripts/README.md", root))
+            self.assertTrue(plain.is_file())
+
+    def test_a_target_whose_status_cannot_be_read_is_blocked(self) -> None:
+        # Only a missing file counts as absent: a lookup that fails otherwise must not let an alias through.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write(root, ".agentic/version", "2.8.5\n")
+            closed = root / "closed"
+            closed.mkdir()
+            closed.chmod(0)
+            try:
+                if os.access(closed, os.X_OK):
+                    self.skipTest("root enters a folder without a mode bit")
+                with self.assertRaises(PermissionError):
+                    protected.is_protected("closed/plain.py", root)
+            finally:
+                closed.chmod(0o700)
+
+    def test_a_makefile_spelled_in_another_case_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write(root, "Makefile", "verify:\n\nMakefile: ;\n")
+            write(root, "GNUMAKEFILE", "verify:\n\t@echo agent\n")
+            self.assertEqual(
+                governance.check_makefile(root),
+                ["GNUMAKEFILE: make reads it before the protected Makefile; merge it into Makefile and remove it"],
+            )
+
+    def test_a_makefile_spelled_only_in_lowercase_is_renamed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write(root, "makefile", "verify:\n\nMakefile: ;\n")
+            self.assertEqual(governance.check_makefile(root), ["makefile: rename it to Makefile"])
+            (root / "makefile").unlink()
+            self.assertEqual(governance.check_makefile(root), ["Makefile: missing"])
+
     def test_make_never_rebuilds_the_makefile_from_a_neighbour(self) -> None:
         # Without its own rule make rebuilds Makefile from a newer Makefile.sh (also .c, .o, s.), then runs that (QA Q-R1).
         rule = "Makefile: ;\n"

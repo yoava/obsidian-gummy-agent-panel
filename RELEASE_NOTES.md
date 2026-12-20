@@ -29,7 +29,7 @@
 - **ASDLC 2.8.6.** The scaffold moves from 2.8.3 to 2.8.6, one port per
   release: the orchestrator scripts and policy tests run on macOS as on
   Linux (no GNU-only `mv -T` or `stat -c`), the protected-path hook folds
-  case and matches by inode, and the settings deny forced worktree adds.
+  case, matches by inode (hard links too) and blocks when a lookup fails, and the settings deny forced worktree adds.
 - **Guards protected.** The protected-path hook now blocks file-tool edits
   to `tests/architecture.test.mjs` and `tests/styles.test.mjs`, the
   ADR-016 and ADR-017 guards the constitution already lists as protected.

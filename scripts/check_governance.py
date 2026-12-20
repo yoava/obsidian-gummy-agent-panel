@@ -673,14 +673,23 @@ def check_settings(root: Path) -> list[str]:
     return errors
 
 
+def makefile_names(root: Path) -> list[str]:
+    """Errors for the names in root that make may read, compared without case: a file system that ignores case
+    (macOS, Windows) gives make GNUmakefile as GNUMAKEFILE, and there makefile is the Makefile itself. Names are
+    read from the folder; no file is opened."""
+    present = sorted(entry.name for entry in root.iterdir()) if root.is_dir() else []
+    reserved = {name.casefold() for name in ("Makefile", *SHADOWING_MAKEFILES)}
+    spelled = [name for name in present if name != "Makefile" and name.casefold() in reserved]
+    if "Makefile" not in present:
+        return [f"{name}: rename it to Makefile" for name in spelled[:1]]
+    return [f"{name}: make reads it before the protected Makefile; merge it into Makefile and remove it" for name in spelled]
+
+
 def check_makefile(root: Path) -> list[str]:
-    """Only Makefile may hold the targets: the names are compared as the folder spells them."""
-    present = {entry.name for entry in root.iterdir()}
-    errors = [
-        f"{name}: make reads it before the protected Makefile; merge it into Makefile and remove it"
-        for name in SHADOWING_MAKEFILES
-        if name in present
-    ]
+    """Only Makefile, spelled so, may hold the targets."""
+    errors = makefile_names(root)
+    if not (root / "Makefile").is_file() or "Makefile" not in {entry.name for entry in root.iterdir()}:
+        return errors or ["Makefile: missing"]
     if not MAKEFILE_OWN_RULE.search((root / "Makefile").read_text(encoding="utf-8")):
         errors.append(
             "Makefile: missing the rule 'Makefile: ;'; without it make rebuilds the Makefile from a "
