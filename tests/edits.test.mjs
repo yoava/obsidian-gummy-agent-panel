@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { planEdit, isEditTool, editTargetPath, vaultRelativePath, namesIgnoreCase, namesIgnoreForm, placeInVault } = await import(
+const { planEdit, isEditTool, editTargetPath, vaultRelativePath, namesIgnoreCase, namesIgnoreForm, placeInVault, wslMountToWindows } = await import(
 	"./.build/edits.mjs"
 );
 
@@ -345,4 +345,35 @@ test("placeInVault places a reported path for the platform and is null when the 
 	assert.equal(placeInVault("/Home/Me/Vault/a.md", () => "/home/me/vault", "darwin"), "a.md", "not on macOS");
 	assert.equal(placeInVault("/mnt/c/Users/me/vault/a.md", () => "C:/Users/me/vault", "linux"), null, "a WSL mount path stays absolute");
 	assert.equal(placeInVault("a.md", () => { throw new Error("not local"); }, "linux"), null);
+});
+
+test("PRD-002.R6: wslMountToWindows maps /mnt/<drive> paths and nothing else", () => {
+	assert.equal(wslMountToWindows("/mnt/c/Users/me/Vault/a.md"), "C:/Users/me/Vault/a.md");
+	assert.equal(wslMountToWindows("/mnt/D/x"), "D:/x");
+	assert.equal(wslMountToWindows("/mnt/c"), "C:/");
+	for (const other of ["/mnt/cd/x", "/mnt/", "/mnt", "/home/me/a.md", "C:/a.md", "a.md", "/mnt/wsl/x", "/mnt1/c/x"])
+		assert.equal(wslMountToWindows(other), null, other);
+});
+
+test("PRD-002.R6: under a WSL profile on Windows a /mnt path is placed in the vault, in either drive case", () => {
+	const root = () => "C:\\Users\\me\\Vault";
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault/Notes/a.md", root, "win32", true), "Notes/a.md");
+	assert.equal(placeInVault("/mnt/C/Users/me/Vault/Notes/a.md", root, "win32", true), "Notes/a.md");
+	assert.equal(placeInVault("/mnt/c/Users/me/Other/a.md", root, "win32", true), null);
+	assert.equal(placeInVault("/mnt/d/Users/me/Vault/a.md", root, "win32", true), null);
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault", root, "win32", true), null, "the root itself");
+});
+
+test("PRD-002.R6: the /mnt mapping never applies to a native profile, macOS or Linux", () => {
+	const root = () => "C:\\Users\\me\\Vault";
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault/a.md", root, "win32", false), null, "native profile");
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault/a.md", root, "win32"), null, "default");
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault/a.md", () => "/mnt/c/Users/me/Vault", "linux", true), "a.md", "linux keeps spelling");
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault/a.md", () => "C:/Users/me/Vault", "darwin", true), null);
+});
+
+test("PRD-002.R6: a vault opened through //wsl.localhost/ is unchanged by the mapping", () => {
+	const root = () => "//wsl.localhost/Ubuntu/home/me/vault";
+	assert.equal(placeInVault("/mnt/c/Users/me/Vault/a.md", root, "win32", true), null);
+	assert.equal(placeInVault("//wsl.localhost/Ubuntu/home/me/vault/a.md", root, "win32", true), "a.md");
 });

@@ -599,7 +599,11 @@ export class AgentPanelView extends ItemView {
 	private addTab(): PanelTab {
 		// Mode, model, effort, profile and note chip from the settings (`newTabData`).
 		const chat = new ChatTab(this.plugin.settings);
-		const edits = new TabEditTracker({ adapter: this.app.vault.adapter, root: () => this.plugin.getVaultPath() });
+		const edits = new TabEditTracker({
+			adapter: this.app.vault.adapter,
+			root: () => this.plugin.getVaultPath(),
+			useWsl: () => this.tabUsesWsl(chat),
+		});
 		const flow = new PermissionFlow({ tab: chat, edits });
 		const clear = new ClearFlow({
 			conversation: () => tab.conversation,
@@ -696,7 +700,7 @@ export class AgentPanelView extends ItemView {
 						attachRestore: (button, record) => tab.restore.addTurn(button, record, tab.conversation?.messages ?? []),
 						attachBranch: (button, record, retitle) => tab.restore.addBranch(button, record, retitle),
 						onBranch: (uuid) => this.branchFrom(tab, uuid),
-						toVaultPath: (reported) => this.vaultRelative(reported),
+						toVaultPath: (reported) => this.vaultRelative(reported, tab),
 						onPinned: (number) => {
 							if (tab === this.active) this.rail?.setCurrent(number);
 						},
@@ -1827,8 +1831,14 @@ export class AgentPanelView extends ItemView {
 	}
 
 	/** A path a tool call reported, relative to the vault; null outside it or when the vault has no local path. */
-	private vaultRelative(reported: string): string | null {
-		return placeInVault(reported, () => this.plugin.getVaultPath());
+	private vaultRelative(reported: string, tab: PanelTab): string | null {
+		return placeInVault(reported, () => this.plugin.getVaultPath(), process.platform, this.tabUsesWsl(tab.chat));
+	}
+
+	/** Whether the tab's profile runs the CLI in WSL (the profile the shell escape uses too). */
+	private tabUsesWsl(chat: ChatTab): boolean {
+		const profile = profileById(this.plugin.settings, chat.status.profileId) ?? defaultProfile(this.plugin.settings);
+		return profile.useWsl;
 	}
 
 	/** What the empty conversation's starters offer (PRD-001.R35): the open note, and whether its editor has a selection. */

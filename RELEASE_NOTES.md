@@ -4,6 +4,12 @@
 
 ### For contributors
 
+- **WSL edits show as vault paths.** Under a WSL profile on Windows, a path the
+  CLI reports as `/mnt/<drive>/...` is mapped to its drive before the vault
+  check, so edit cards, the change list and the restore dialog show
+  `Notes/a.md` for a vault file, in either drive-letter case. Native
+  profiles, macOS, Linux and `//wsl.localhost/` vaults are unchanged. The
+  check in a Windows vault under a WSL profile is still owed (TASK-143).
 - **`!` commands on native Windows reach cmd.exe verbatim.** The command is
   wrapped in one pair of quotes and spawned with `windowsVerbatimArguments`,
   so a command holding `"`, `%`, `&` or `|` behaves as typed in cmd.exe

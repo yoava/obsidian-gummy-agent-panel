@@ -15,6 +15,8 @@ export interface EditVault {
 	adapter: DataAdapter;
 	/** The vault root; throws when the vault is not on a local file system. */
 	root: () => string;
+	/** Whether the tab's session runs in WSL, so the CLI reports `/mnt/<drive>/...` paths. */
+	useWsl: () => boolean;
 }
 
 /** An `assistant` or `user` stream message, from the main agent or a subagent. */
@@ -58,7 +60,7 @@ export class TabEditTracker extends Events {
 
 	/** Vault-relative form of a path the CLI reported, or null outside the vault. */
 	resolve(reported: string): string | null {
-		return placeInVault(reported, () => this.vault.root());
+		return placeInVault(reported, () => this.vault.root(), process.platform, this.vault.useWsl());
 	}
 
 	/** File contents, or null when it does not exist or cannot be read. */

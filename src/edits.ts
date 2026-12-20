@@ -280,15 +280,33 @@ export function vaultRelativePath(
 }
 
 /**
+ * The Windows spelling of a WSL mount path, `/mnt/<drive>/...` as `<D>:/...`
+ * (the drive letter upper-cased), or null for any other path. Only the
+ * default mount root `/mnt` is known.
+ */
+export function wslMountToWindows(path: string): string | null {
+	const match = /^\/mnt\/([A-Za-z])(\/.*)?$/.exec(path);
+	return match ? `${match[1].toUpperCase()}:${match[2] ?? "/"}` : null;
+}
+
+/**
  * `vaultRelativePath` for the running platform, with the vault root read
  * lazily; null too when the root cannot be read (not a local file system),
- * since a caller showing a path must not be the thing that throws. A path
- * the CLI reports through a Windows mount in WSL (`/mnt/c/...`) is placed
- * only when the vault's root is spelled the same way.
+ * since a caller showing a path must not be the thing that throws. With
+ * `useWsl` on Windows, a path the CLI reports through a Windows mount in WSL
+ * (`/mnt/c/...`) is mapped to its drive (`wslMountToWindows`) before the
+ * comparison; elsewhere it is placed only when the vault's root is spelled the
+ * same way.
  */
-export function placeInVault(reported: string, root: () => string, platform: string = process.platform): string | null {
+export function placeInVault(
+	reported: string,
+	root: () => string,
+	platform: string = process.platform,
+	useWsl = false
+): string | null {
 	try {
-		return vaultRelativePath(reported, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
+		const path = useWsl && platform === "win32" ? (wslMountToWindows(reported) ?? reported) : reported;
+		return vaultRelativePath(path, root(), namesIgnoreCase(platform), namesIgnoreForm(platform));
 	} catch {
 		return null;
 	}
