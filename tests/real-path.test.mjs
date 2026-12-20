@@ -37,8 +37,10 @@ test("PRD-002.R6: realPathOf follows links and keeps the names that do not exist
 	assert.equal(realPathOf(path.join(f.vault, "Linked", "b.md")), path.join(f.outside, "b.md"));
 	assert.equal(realPathOf(path.join(f.vault, "Linked", "new", "c.md")), path.join(f.outside, "new", "c.md"));
 	assert.equal(realPathOf(path.join(f.vault, "Notes", "a.md")), path.join(f.vault, "Notes", "a.md"));
-	assert.equal(realPathOf(`${f.vault}/Linked/../x`), path.join(f.outside, "..", "x"), "an existing .. resolves as the OS does, after the link");
-	assert.equal(realPathOf(`${f.vault}/missing/../x`), null, "a .. after a missing name is refused");
+	// POSIX applies `..` after the link; Windows folds it from the spelling first.
+	const afterLink = platform === "win32" ? path.join(f.vault, "x") : path.join(f.outside, "..", "x");
+	assert.equal(realPathOf(`${f.vault}/Linked/../x`), afterLink, "an existing .. resolves as the OS does");
+	assert.equal(realPathOf(`${f.vault}/missing/../x`), platform === "win32" ? path.join(f.vault, "x") : null, "a .. after a missing name: refused on POSIX, folded on Windows");
 });
 
 test("PRD-002.R6: an edit spelled inside the vault but linked out of it is outside", (t) => {
@@ -101,10 +103,11 @@ test("PRD-002.R6: a .. after a link is placed where the OS opens it, not where t
 	if (!f) return;
 	writeFileSync(path.join(f.vault, "secret.md"), "s");
 	const root = () => f.vault;
-	// Linked/.. is the outside folder's parent, not the vault.
-	assert.equal(placeInVault(`${f.vault}/Linked/../secret.md`, root, platform, false, realPathOf), null);
+	// On POSIX Linked/.. is the outside folder's parent; Windows folds it to the vault.
+	const folded = platform === "win32" ? "secret.md" : null;
+	assert.equal(placeInVault(`${f.vault}/Linked/../secret.md`, root, platform, false, realPathOf), folded);
 	assert.equal(placeInVault(`${f.vault}/Alias/../a.md`, root, platform, false, realPathOf), "a.md", "Alias is Notes, so .. is the vault");
-	assert.equal(placeInVault("Linked/../secret.md", root, platform, false, realPathOf), null, "relative, too");
+	assert.equal(placeInVault("Linked/../secret.md", root, platform, false, realPathOf), folded, "relative, too");
 	assert.equal(placeInVault("Notes/a.md", root, platform, false, realPathOf), "Notes/a.md");
 });
 
